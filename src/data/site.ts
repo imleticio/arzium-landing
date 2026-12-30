@@ -8,10 +8,36 @@ const shots = (name: string) => ({ desktop: pick(`${name}-d`), phone: pick(`${na
 export const contact = {
   email: "arzium.dev@gmail.com",
   phones: [
-    { label: "387 504-3021", wa: "5493875043021" },
-    { label: "387 845-4460", wa: "5493878454460" },
+    { name: "Leonel", label: "387 504-3021", wa: "5493875043021" },
+    { name: "Joel", label: "387 845-4460", wa: "5493878454460" },
   ],
 } as const;
+
+/** Quiénes somos. "Ver portafolio" lleva a `portfolio`; mientras esté vacío, a GitHub. */
+export const team = [
+  {
+    name: "Joel",
+    portfolio: "",
+    github: "https://github.com/senkuch4n",
+    linkedin: "https://www.linkedin.com/in/joel-serrudo-463731234/",
+    does: "Hace sistemas web completos e inteligencia artificial que corre en tu propia computadora.",
+    made: [
+      { name: "Asistente de Audiencia", what: "Escucha una audiencia y responde sobre lo que se dijo", url: "https://senkuch4n.github.io/asistente-audiencia/" },
+      { name: "Polentita Music", what: "Música sin conexión para iPhone", url: "https://senkuch4n.github.io/Polentita-Music-iOS/" },
+    ],
+  },
+  {
+    name: "Leonel",
+    portfolio: "",
+    github: "https://github.com/imleticio",
+    linkedin: "https://linkedin.com/in/mauricio-martinez-7a96b7254",
+    does: "Hace aplicaciones nativas y herramientas para trabajar con inteligencia artificial.",
+    made: [
+      { name: "Talo", what: "Un escritorio para coordinar asistentes de IA", url: "https://github.com/imleticio/Talo" },
+      { name: "Keyzy", what: "Práctica de teclado, nativa para Mac", url: "https://github.com/imleticio/Keyzy" },
+    ],
+  },
+];
 
 /** Agenda de Cal.com: `link` es lo que va después de cal.com/ (usuario/evento). */
 export const cal = {
@@ -106,7 +132,11 @@ export const services: Service[] = [
   },
 ];
 
+/* Las capas de un sistema, de arriba hacia abajo. Cuentan el recorrido de un solo turno.
+   Cada herramienta lleva nombre, archivo del logo (src/assets/tech, de Simple Icons) y color. */
 export const stack = [
-  "Astro", "React", "Next.js", "TypeScript", "Node.js", "PostgreSQL",
-  "Supabase", "Tailwind CSS", "Vercel", "Netlify", "Figma", "Git",
+  { name: "Lo que se ve.", text: "Sofía elige las 11:30 desde el celular.", tools: [["React", "react", "#61dafb"], ["Next.js", "nextdotjs", "#fff"], ["Astro", "astro", "#ff5d01"], ["Tailwind", "tailwindcss", "#06b6d4"], ["Figma", "figma", "#f24e1e"]] },
+  { name: "Lo que decide.", text: "El sistema revisa que esté libre y lo reserva con tus reglas.", tools: [["TypeScript", "typescript", "#3b8fe0"], ["Node.js", "nodedotjs", "#5fa04e"], ["Go", "go", "#00add8"], ["Rust", "rust", "#dea584"]] },
+  { name: "Lo que recuerda.", text: "El turno queda guardado, ordenado y fácil de encontrar.", tools: [["PostgreSQL", "postgresql", "#6d8ff5"], ["Supabase", "supabase", "#3fcf8e"]] },
+  { name: "Lo que sostiene todo.", text: "Corre en la nube, así lo abrís desde cualquier lugar.", tools: [["Vercel", "vercel", "#fff"], ["Netlify", "netlify", "#00c7b7"], ["Git", "git", "#f05032"]] },
 ];
