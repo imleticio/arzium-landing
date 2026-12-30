@@ -12,7 +12,7 @@ import { calUrl, nav } from "../data/site";
     <span class="max-[359px]:hidden">Arzium</span>
   </a>
 
-  <nav aria-label="Principal" class="flex max-md:hidden">
+  <nav aria-label="Principal" class="site-nav" data-site-nav>
     {nav.map((n) => <a href={n.href} class="site-link">{n.label}</a>)}
   </nav>
 
@@ -24,7 +24,7 @@ import { calUrl, nav } from "../data/site";
     <button type="button" popovertarget="menu" aria-label="Menú" class="grid size-11 cursor-pointer place-items-center rounded-full md:hidden">
       <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg>
     </button>
-    <a href={calUrl} data-cal-open class="inline-flex h-11 items-center rounded-full bg-ink px-5 font-semibold text-bg transition duration-300 ease-out-expo hover:bg-violet hover:text-white active:scale-97 max-[359px]:px-4">Hablemos</a>
+    <a href={calUrl} data-cal-open class="site-cta">Hablemos</a>
   </div>
 </header>
 
@@ -37,28 +37,52 @@ import { calUrl, nav } from "../data/site";
   const header = document.querySelector<HTMLElement>("[data-header]");
   const menu = document.getElementById("menu");
   if (header) {
-    /* Se esconde al bajar y vuelve apenas se sube, para no tapar el contenido. */
-    const covers = [...document.querySelectorAll("[data-cover]")]; // secciones a pantalla completa: la barra no aparece encima
-    let last = scrollY;
+    /* Leer va primero. La barra solo está fija arriba de todo; al bajar se va. Vuelve como pastilla cuando se sube
+       con ganas, y se retira sola si nadie la usa. En las secciones a pantalla completa vuelve solo en pantallas
+       anchas, y nunca en las `solo`, que tienen algo propio ahí arriba. */
+    const covers = [...document.querySelectorAll<HTMLElement>("[data-cover]")];
+    const wide = matchMedia("(width >= 1000px)");
+    let last = scrollY, climbed = 0, shown = false, timer = 0;
+    const inUse = () => header.matches(":hover, :focus-within") || !!menu?.matches(":popover-open");
+    const leave = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { if (inUse()) return leave(); shown = false; sync(); }, 1800);
+    };
     const sync = () => {
-      const y = Math.max(0, scrollY);
-      header.toggleAttribute("data-scrolled", y > 24);
-      if (covers.some((c) => { const r = c.getBoundingClientRect(); return r.top < 76 && r.bottom > 76; })) {
-        header.toggleAttribute("data-away", true);
-        last = y;
-        return;
-      }
-      if (Math.abs(y - last) < 6) return;
-      header.toggleAttribute("data-away", y > last && y > 160);
+      const y = Math.max(0, scrollY), step = y - last;
       last = y;
+      climbed = step < 0 ? climbed - step : step > 0 ? 0 : climbed;
+      if (step > 0) shown = false;
+      else if (step < 0 && climbed > 80) { shown = true; leave(); }
+      const cover = covers.find((c) => { const r = c.getBoundingClientRect(); return r.top < 76 && r.bottom > 76; });
+      const top = y <= 40;
+      header.toggleAttribute("data-scrolled", !top);
+      header.toggleAttribute("data-away", !top && (!shown || (!!cover && (!wide.matches || cover.dataset.cover === "solo"))));
     };
     addEventListener("scroll", sync, { passive: true });
     sync();
 
-    /* Resalta la sección que cruza el centro de la pantalla. */
-    const links = [...header.querySelectorAll<HTMLAnchorElement>(".site-link")];
+    /* Una sola marca se desliza entre los enlaces: sigue al mouse o al foco y, si no, a la sección que cruza el centro. */
+    const bar = header.querySelector<HTMLElement>("[data-site-nav]")!;
+    const links = [...bar.querySelectorAll<HTMLAnchorElement>("a")];
+    const mark = (to?: HTMLElement | null) => {
+      const l = to ?? bar.querySelector<HTMLElement>("[data-current]");
+      if (l) { bar.style.setProperty("--x", `${l.offsetLeft}px`); bar.style.setProperty("--w", `${l.offsetWidth}px`); }
+      bar.toggleAttribute("data-marked", !!l);
+    };
+    for (const l of links) {
+      l.addEventListener("pointerenter", () => mark(l));
+      l.addEventListener("focus", () => mark(l));
+      l.addEventListener("blur", () => mark());
+    }
+    bar.addEventListener("pointerleave", () => mark());
     const io = new IntersectionObserver((entries) => {
-      for (const e of entries) links.find((l) => l.hash === `#${e.target.id}`)?.toggleAttribute("data-current", e.isIntersecting);
+      for (const e of entries) {
+        const l = links.find((l) => l.hash === `#${e.target.id}`);
+        l?.toggleAttribute("data-current", e.isIntersecting);
+        if (e.isIntersecting) l?.setAttribute("aria-current", "true"); else l?.removeAttribute("aria-current");
+      }
+      if (!bar.matches(":hover")) mark();
     }, { rootMargin: "-50% 0px -50% 0px" });
     for (const l of links) {
       const section = document.querySelector(l.hash);

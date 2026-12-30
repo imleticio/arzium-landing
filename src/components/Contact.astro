@@ -11,7 +11,7 @@ const kinds = [
   { name: "una idea", wishes: ["hacerla realidad", "saber cuánto cuesta", "empezar por algo chico"] },
 ];
 const first = kinds[0]!;
-const say = `Hola, Arzium. Tengo ${first.name} y quiero ${first.wishes[0]}.`;
+const say = (to: string) => `Hola, ${to}. Tengo ${first.name} y quiero ${first.wishes[0]}.`;
 ---
 
 <section id="contacto" class="talk" data-talk data-cover data-kinds={JSON.stringify(kinds)} aria-labelledby="contact-title">
@@ -26,10 +26,21 @@ const say = `Hola, Arzium. Tengo ${first.name} y quiero ${first.wishes[0]}.`;
     </p>
 
     <div class="talk-ways">
-      <button type="button" class="is-main" data-wa={seal(contact.phones[0].wa)} data-say={say}>Mandar por WhatsApp <span aria-hidden="true">↗</span></button>
-      <button type="button" data-mail={seal(contact.email)} data-say={say}><span>Por email</span><span aria-hidden="true">Copiado</span></button>
-      <a href={calUrl} data-cal-open>Agendar una llamada</a>
-      <p>{cal.summary}</p>
+      <div class="talk-one">
+        <p id="talk-one">Mandásela por WhatsApp a</p>
+        <div role="group" aria-labelledby="talk-one">
+          {contact.phones.map((p) => (
+            <button type="button" data-wa={seal(p.wa)} data-to={p.name} data-say={say(p.name)}>{p.name} <span aria-hidden="true">↗</span></button>
+          ))}
+        </div>
+      </div>
+      <div class="talk-both">
+        <p id="talk-both">O a los dos juntos</p>
+        <div role="group" aria-labelledby="talk-both">
+          <button type="button" data-mail={seal(contact.email)} data-to="Arzium" data-say={say("Arzium")}><span>Por email</span><span aria-hidden="true">Copiado</span></button>
+          <a href={calUrl} data-cal-open title={cal.summary}>Llamada de 30 min</a>
+        </div>
+      </div>
       <p class="sr-only" role="status" data-contact-status></p>
     </div>
   </div>
@@ -67,8 +78,8 @@ const say = `Hola, Arzium. Tengo ${first.name} y quiero ${first.wishes[0]}.`;
       picked[s] = i;
       if (s === "kind") { picked.wish = 0; paint("wish"); }
       paint(s);
-      const say = `Hola, Arzium. Tengo ${options("kind")[picked.kind]} y quiero ${options("wish")[picked.wish]}.`;
-      root.querySelectorAll<HTMLElement>("[data-say]").forEach((el) => { el.dataset.say = say; });
+      const rest = `Tengo ${options("kind")[picked.kind]} y quiero ${options("wish")[picked.wish]}.`;
+      root.querySelectorAll<HTMLElement>("[data-say]").forEach((el) => { el.dataset.say = `Hola, ${el.dataset.to}. ${rest}`; });
     };
     const stop = () => { touched = true; clearTimeout(timer); };
 
