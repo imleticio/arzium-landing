@@ -1,12 +1,14 @@
 ---
 import { Picture } from "astro:assets";
-import { projects } from "../data/site";
+import { projects as all } from "../data/site";
 
+/* Numa tiene su propia sección justo antes. */
+const projects = all.filter((p) => p.name !== "Numa");
 ---
 
-<section id="trabajos" class="flow" data-flow data-cover style={`--n:${projects.length}`} aria-labelledby="work-title" aria-roledescription="carrusel">
+<section class="flow" data-flow data-cover style={`--n:${projects.length}`} aria-labelledby="work-title" aria-roledescription="carrusel">
   <div class="flow-pin">
-  <h2 id="work-title">Trabajos <em>que podés abrir.</em></h2>
+  <h2 id="work-title">Más trabajos <em>que podés abrir.</em></h2>
 
   <div class="flow-glow" aria-hidden="true">
     {projects.map((p, i) => <i class:list={[i === 0 && "is-now"]} style={`--c:${p.glow}`} />)}
