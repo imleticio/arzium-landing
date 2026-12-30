@@ -1,73 +1,141 @@
 ---
 import { cal, calUrl, contact } from "../data/site";
+import { seal } from "../scripts/seal";
 
-const items = [
-  { label: "Email", value: contact.email, href: `mailto:${contact.email}`, external: false },
-  ...contact.phones.map((p) => ({ label: "WhatsApp", value: p.label, href: `https://wa.me/${p.wa}`, external: true })),
+/* La frase que completa el visitante. Los tres primeros van en el mismo orden que los rubros de Money. */
+const kinds = [
+  { name: "un consultorio", wishes: ["dejar de perder turnos", "cobrar las señas a tiempo", "contestar menos mensajes"] },
+  { name: "un comercio", wishes: ["no quedarme sin stock", "cobrar lo que me deben", "cargar todo una sola vez"] },
+  { name: "un servicio técnico", wishes: ["no perder presupuestos", "ordenar los trabajos", "facturar todo lo que hago"] },
+  { name: "una empresa", wishes: ["una página que venda", "dejar las planillas", "un sistema a medida"] },
+  { name: "una idea", wishes: ["hacerla realidad", "saber cuánto cuesta", "empezar por algo chico"] },
 ];
+const first = kinds[0]!;
+const say = `Hola, Arzium. Tengo ${first.name} y quiero ${first.wishes[0]}.`;
 ---
 
-<section id="contacto" class="px-[var(--gutter)] pt-[clamp(80px,12vw,180px)] pb-10" aria-labelledby="contact-title">
-  <p class="font-semibold tracking-wide text-muted uppercase">¿Tenés un proyecto?</p>
-  <h2 id="contact-title" class="mt-[18px] mb-12 text-[clamp(64px,17vw,320px)] leading-[.8] font-black tracking-[-0.06em] uppercase">
-    <a href={calUrl} data-cal-open class="group inline-flex items-start gap-[.05em] transition-colors duration-300 hover:text-violet">
-      Hablemos<span class="text-[.35em] transition-transform duration-500 ease-out-expo group-hover:translate-x-[.1em] group-hover:-translate-y-[.1em]" aria-hidden="true">↗</span>
-    </a>
-  </h2>
+<section id="contacto" class="talk" data-talk data-cover data-kinds={JSON.stringify(kinds)} aria-labelledby="contact-title">
+  <div class="talk-box">
+    <h2 id="contact-title">Hablemos. <span>Completá la frase y mandala.</span></h2>
 
-  <div class="grid gap-y-10 border-t border-ink pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-[var(--gutter)]">
-    <div>
-      <h3 class="text-[clamp(26px,2.6vw,40px)] leading-[1.05] font-bold tracking-[-0.03em]">Agendá una llamada</h3>
-      <p class="mt-3 max-w-[36ch] text-lg text-body">
-        Elegí el día y el horario que te quede cómodo. Charlamos sobre tu proyecto y te contamos cómo lo encararíamos.
-      </p>
+    <p class="talk-say">
+      <span>Tengo</span>
+      <button type="button" class="slot" popovertarget="talk-kind" data-slot="kind"><span>{first.name}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg></button>
+      <br /><span>y quiero</span><br />
+      <button type="button" class="slot" popovertarget="talk-wish" data-slot="wish"><span>{first.wishes[0]}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg></button>
+    </p>
 
-      <p class="mt-10 font-semibold tracking-wide text-muted uppercase">¿Preferís escribirnos?</p>
-      <ul class="mt-2">
-        {
-          items.map((i) => (
-            <li>
-              <a
-                href={i.href}
-                {...(i.external && { target: "_blank", rel: "noopener" })}
-                class="block border-b border-line py-4 text-[clamp(18px,1.6vw,24px)] font-semibold tracking-[-0.02em] [overflow-wrap:anywhere] hover:text-violet"
-              >
-                <small class="mb-1 block text-sm font-medium tracking-normal text-muted">{i.label}</small>
-                {i.value}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-
-    <div class="flex flex-col gap-4">
-      <div class="flex min-h-[320px] flex-col justify-between gap-10 rounded-md bg-panel p-[clamp(24px,3vw,40px)] text-white">
-        <p class="font-mono text-sm tracking-[.04em] text-white/60 uppercase">{cal.summary}</p>
-        <div>
-          <p class="max-w-[16ch] text-[clamp(32px,4vw,60px)] leading-[.95] font-extrabold tracking-[-0.04em]">
-            Reservá tu lugar en la <span class="text-[#a58bff]">agenda</span>.
-          </p>
-          <button
-            type="button"
-            data-cal-toggle
-            aria-expanded="false"
-            aria-controls="cal-panel"
-            class="group mt-8 inline-flex cursor-pointer items-center gap-3 rounded-full bg-violet px-7 py-4 text-lg font-semibold transition duration-300 ease-out-expo hover:-translate-y-0.5 hover:bg-white hover:text-[#141414]"
-          >
-            <span class="group-aria-expanded:hidden">Ver horarios disponibles</span>
-            <span class="hidden group-aria-expanded:inline">Ocultar agenda</span>
-            <span aria-hidden="true" class="transition-transform duration-300 group-aria-expanded:rotate-180">↓</span>
-          </button>
-        </div>
-      </div>
-
-      <div id="cal-panel" hidden class="overflow-hidden rounded-md border border-line">
-        <div id="cal-inline" class="min-h-[640px] overflow-auto"></div>
-      </div>
-      <noscript>
-        <p>También podés reservar directo en <a class="text-violet underline" href={calUrl}>{calUrl}</a>.</p>
-      </noscript>
+    <div class="talk-ways">
+      <button type="button" class="is-main" data-wa={seal(contact.phones[0].wa)} data-say={say}>Mandar por WhatsApp <span aria-hidden="true">↗</span></button>
+      <button type="button" data-mail={seal(contact.email)} data-say={say}><span>Por email</span><span aria-hidden="true">Copiado</span></button>
+      <a href={calUrl} data-cal-open>Agendar una llamada</a>
+      <p>{cal.summary}</p>
+      <p class="sr-only" role="status" data-contact-status></p>
     </div>
   </div>
+
+  <div id="talk-kind" class="talk-menu" popover data-menu="kind" aria-label="Tengo"></div>
+  <div id="talk-wish" class="talk-menu" popover data-menu="wish" aria-label="Quiero"></div>
 </section>
+
+<script>
+  import "../scripts/contact";
+
+  type Slot = "kind" | "wish";
+  const root = document.querySelector<HTMLElement>("[data-talk]");
+  if (root) {
+    const kinds = JSON.parse(root.dataset.kinds!) as { name: string; wishes: string[] }[];
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const sentence = root.querySelector<HTMLElement>(".talk-say")!;
+    const slots = { kind: root.querySelector<HTMLElement>("[data-slot=kind]")!, wish: root.querySelector<HTMLElement>("[data-slot=wish]")! };
+    const menus = { kind: root.querySelector<HTMLElement>("[data-menu=kind]")!, wish: root.querySelector<HTMLElement>("[data-menu=wish]")! };
+    const word = (s: Slot) => slots[s].firstElementChild as HTMLElement;
+    const picked = { kind: 0, wish: 0 };
+    const options = (s: Slot) => (s === "kind" ? kinds.map((k) => k.name) : kinds[picked.kind]!.wishes);
+    let timer = 0, touched = false;
+
+    /* Las palabras pierden foco, cambian y vuelven nítidas. */
+    const swaps: Partial<Record<Slot, number>> = {};
+    const paint = (s: Slot) => {
+      const text = options(s)[picked[s]]!;
+      clearTimeout(swaps[s]);
+      if (still.matches) { word(s).textContent = text; return; }
+      slots[s].classList.add("is-swapping");
+      swaps[s] = window.setTimeout(() => { word(s).textContent = text; slots[s].classList.remove("is-swapping"); }, 240);
+    };
+    const choose = (s: Slot, i: number) => {
+      picked[s] = i;
+      if (s === "kind") { picked.wish = 0; paint("wish"); }
+      paint(s);
+      const say = `Hola, Arzium. Tengo ${options("kind")[picked.kind]} y quiero ${options("wish")[picked.wish]}.`;
+      root.querySelectorAll<HTMLElement>("[data-say]").forEach((el) => { el.dataset.say = say; });
+    };
+    const stop = () => { touched = true; clearTimeout(timer); };
+
+    for (const s of ["kind", "wish"] as const) {
+      const menu = menus[s], slot = slots[s];
+      menu.addEventListener("beforetoggle", (e) => {
+        const open = (e as ToggleEvent).newState === "open";
+        root.classList.toggle("is-picking", open);
+        slot.classList.toggle("is-open", open);
+        if (!open) return;
+        stop();
+        menu.replaceChildren(...options(s).map((text, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = text;
+          if (i === picked[s]) b.setAttribute("aria-current", "true");
+          b.addEventListener("click", () => { choose(s, i); menu.hidePopover(); });
+          return b;
+        }));
+      });
+      /* El menú sale de la palabra: abajo si entra, si no arriba. */
+      menu.addEventListener("toggle", (e) => {
+        if ((e as ToggleEvent).newState !== "open") return;
+        const a = slot.getBoundingClientRect(), up = a.bottom + 10 + menu.offsetHeight > innerHeight - 8;
+        menu.style.left = `${Math.max(12, Math.min(a.left, innerWidth - menu.offsetWidth - 12))}px`;
+        menu.style.top = `${up ? Math.max(8, a.top - 10 - menu.offsetHeight) : a.bottom + 10}px`;
+        menu.style.transformOrigin = up ? "0 100%" : "0 0";
+        menu.classList.add("is-placed");
+        menu.querySelector<HTMLElement>("[aria-current]")?.focus({ preventScroll: true });
+      });
+      menu.addEventListener("beforetoggle", (e) => { if ((e as ToggleEvent).newState === "closed") menu.classList.remove("is-placed"); });
+    }
+    addEventListener("scroll", () => { for (const m of Object.values(menus)) if (m.matches(":popover-open")) m.hidePopover(); }, { passive: true });
+
+    /* La frase reserva el alto de su versión más larga: los botones no saltan al cambiar. */
+    const reserve = () => {
+      const copy = sentence.cloneNode(true) as HTMLElement;
+      copy.style.cssText = `position:absolute;visibility:hidden;min-height:0;width:${sentence.clientWidth}px`;
+      sentence.after(copy);
+      const [a, b] = [...copy.querySelectorAll<HTMLElement>(".slot > span")];
+      let tall = 0;
+      for (const k of kinds) for (const w of k.wishes) { a!.textContent = k.name; b!.textContent = w; tall = Math.max(tall, copy.offsetHeight); }
+      copy.remove();
+      sentence.style.minHeight = `${tall}px`;
+    };
+    let width = 0;
+    new ResizeObserver(() => { if (sentence.clientWidth !== width) { width = sentence.clientWidth; reserve(); } }).observe(sentence);
+    document.fonts.ready.then(reserve);
+
+    /* Si en la sección de la plata ya eligió su rubro, la frase arranca con ese. */
+    document.querySelectorAll<HTMLInputElement>("[name=rubro]").forEach((r) => r.addEventListener("change", () => { stop(); choose("kind", Number(r.value)); }));
+
+    /* Al llegar, la frase muestra sola un ejemplo de cada rubro y termina donde empezó. */
+    new IntersectionObserver(([entry], io) => {
+      if (!entry!.isIntersecting) return;
+      io.disconnect();
+      root.classList.add("in");
+      if (still.matches) return;
+      let left = kinds.length;
+      const next = () => {
+        if (touched || !left--) return;
+        choose("kind", (picked.kind + 1) % kinds.length);
+        timer = window.setTimeout(next, 2400);
+      };
+      if (!touched) timer = window.setTimeout(next, 2600);
+    }, { threshold: 0.35 }).observe(root);
+    root.querySelector(".talk-ways")!.addEventListener("pointerenter", stop);
+    root.addEventListener("focusin", stop);
+  }
+</script>

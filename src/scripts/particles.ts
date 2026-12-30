@@ -18,8 +18,12 @@ export function mountParticles(canvas: HTMLCanvasElement, src: string) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let particles: Particle[] = [];
+  /** Trama de fondo: puntos fijos que se apartan del puntero. */
+  let field: { x: number; y: number }[] = [];
   let w = 0, h = 0, dpr = 1, size = 2;
   let raf = 0, visible = true, t = 0;
+  /** Ondas que nacen donde se hace clic y empujan los bloques al pasar. */
+  let waves: { x: number; y: number; r: number }[] = [];
   const pointer = { x: -9999, y: -9999, active: false };
 
   const img = new Image();
@@ -58,7 +62,7 @@ export function mountParticles(canvas: HTMLCanvasElement, src: string) {
     const scale = Math.min((w * (w < 640 ? 0.94 : 0.82)) / box.w, (h * 0.92) / box.h);
     const tw = Math.round(box.w * scale), th = Math.round(box.h * scale);
     const ox = (w - tw) / 2, oy = (h - th) / 2;
-    const gap = w < 640 ? 5 : tw > 900 ? 8 : 7;
+    const gap = w < 640 ? 4 : tw > 900 ? 6 : 5;
     size = gap * 0.62;
 
     const off = document.createElement("canvas");
@@ -66,6 +70,10 @@ export function mountParticles(canvas: HTMLCanvasElement, src: string) {
     const octx = off.getContext("2d", { willReadFrequently: true })!;
     octx.drawImage(img, box.x, box.y, box.w, box.h, 0, 0, tw, th);
     const data = octx.getImageData(0, 0, tw, th).data;
+
+    field = [];
+    const fg = w < 640 ? 24 : 28;
+    for (let y = (h % fg) / 2; y < h; y += fg) for (let x = (w % fg) / 2; x < w; x += fg) field.push({ x, y });
 
     const prev = particles;
     particles = [];
@@ -92,10 +100,15 @@ export function mountParticles(canvas: HTMLCanvasElement, src: string) {
   function step() {
     t += 0.016;
     const r = Math.max(90, Math.min(w, h) * 0.18); // radio de repulsión
+    // Al bajar, el ícono se abre desde el centro y se rearma al volver.
+    const open = Math.min(1, Math.max(0, scrollY / innerHeight)) ** 1.4;
+    for (const wave of waves) wave.r += 15;
+    waves = waves.filter((wave) => wave.r < Math.hypot(w, h));
     for (const p of particles) {
       // resorte hacia casa + leve oscilación
-      const tx = p.hx + Math.sin(t * 1.3 + p.phase) * 0.8;
-      const ty = p.hy + Math.cos(t * 1.1 + p.phase) * 0.8;
+      const spread = open * (0.8 + 0.5 * Math.sin(p.phase));
+      const tx = p.hx + (p.hx - w / 2) * spread + Math.sin(t * 1.3 + p.phase) * 0.8;
+      const ty = p.hy + (p.hy - h / 2) * spread + Math.cos(t * 1.1 + p.phase) * 0.8;
       p.vx += (tx - p.x) * 0.045;
       p.vy += (ty - p.y) * 0.045;
 
@@ -109,6 +122,16 @@ export function mountParticles(canvas: HTMLCanvasElement, src: string) {
           p.vy += (dy / d) * f;
         }
       }
+      for (const wave of waves) {
+        const dx = p.x - wave.x, dy = p.y - wave.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const near = 1 - Math.abs(d - wave.r) / 48;
+        if (near > 0) {
+          const f = near * 7 * Math.max(0.25, 1 - wave.r / 900);
+          p.vx += (dx / d) * f;
+          p.vy += (dy / d) * f;
+        }
+      }
       p.vx *= 0.82;
       p.vy *= 0.82;
       p.x += p.vx;
@@ -116,18 +139,34 @@ export function mountParticles(canvas: HTMLCanvasElement, src: string) {
     }
   }
 
-  let palette = { violet: css("--color-violet"), ink: css("--color-ink") };
+  let palette = { violet: css("--color-violet"), ink: css("--color-ink"), line: css("--color-dot") };
   document.addEventListener("themechange", () => {
-    palette = { violet: css("--color-violet"), ink: css("--color-ink") };
+    palette = { violet: css("--color-violet"), ink: css("--color-ink"), line: css("--color-dot") };
     if (reduced) draw();
   });
 
   function draw() {
     ctx!.clearRect(0, 0, w, h);
+    ctx!.fillStyle = palette.line;
+    for (const f of field) {
+      let { x, y } = f;
+      if (pointer.active) {
+        const dx = x - pointer.x, dy = y - pointer.y;
+        const push = Math.exp(-(dx * dx + dy * dy) / 16000) * 0.32;
+        x += dx * push; y += dy * push;
+      }
+      ctx!.fillRect(x - 1, y - 1, 2, 2);
+    }
     // Dos pasadas (una por color) para no cambiar fillStyle en cada partícula.
     for (const v of [true, false]) {
       ctx!.fillStyle = v ? palette.violet : palette.ink;
-      for (const p of particles) if (p.violet === v) ctx!.fillRect(p.x, p.y, size, size);
+      for (const p of particles) {
+        if (p.violet !== v) continue;
+        // Una onda diagonal agranda y achica los bloques, como una trama de imprenta.
+        const s = reduced ? size : size * (0.98 + 0.22 * Math.sin((p.hx + p.hy * 0.6) * 0.011 - t * 1.5));
+        const o = (size - s) / 2;
+        ctx!.fillRect(p.x + o, p.y + o, s, s);
+      }
     }
   }
 
@@ -164,7 +203,11 @@ export function mountParticles(canvas: HTMLCanvasElement, src: string) {
   // Escuchamos en la sección entera para que el efecto empiece antes de tocar el canvas.
   const area = canvas.closest("section") ?? canvas;
   area.addEventListener("pointermove", move as EventListener, { passive: true });
-  area.addEventListener("pointerdown", move as EventListener, { passive: true });
+  area.addEventListener("pointerdown", ((e: PointerEvent) => {
+    move(e);
+    waves = [...waves.slice(-2), { x: pointer.x, y: pointer.y, r: 0 }];
+  }) as EventListener, { passive: true });
   area.addEventListener("pointerleave", leave);
+  area.addEventListener("pointercancel", leave);
   area.addEventListener("pointerup", (e) => { if ((e as PointerEvent).pointerType !== "mouse") leave(); });
 }

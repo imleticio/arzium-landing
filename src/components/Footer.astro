@@ -3,17 +3,15 @@ import { Image } from "astro:assets";
 import logoLight from "../assets/arzium-logo-claro.png";
 import logoDark from "../assets/arzium-logo-oscuro.png";
 import { nav } from "../data/site";
-
-const links = nav.filter((n) => n.href !== "#nosotros");
 ---
 
-<footer class="grid items-start gap-[var(--gutter)] px-[var(--gutter)] pt-20 pb-[130px] lg:grid-cols-[1fr_auto_auto] lg:items-end">
-  <div class="w-[min(240px,55vw)]">
-    <Image src={logoLight} alt="Arzium" width={480} class="w-full dark:hidden" />
-    <Image src={logoDark} alt="Arzium" width={480} class="hidden w-full dark:block" />
+<footer class="mx-[var(--gutter)] flex flex-col items-center gap-x-8 gap-y-3 border-t border-line py-6 md:grid md:grid-cols-[1fr_auto_1fr]">
+  <div class="w-[112px]">
+    <Image src={logoLight} alt="Arzium" width={240} class="w-full dark:hidden" />
+    <Image src={logoDark} alt="Arzium" width={240} class="hidden w-full dark:block" />
   </div>
-  <nav class="flex gap-6 font-medium" aria-label="Pie de página">
-    {links.map((l) => <a href={l.href} class="hover:text-violet">{l.label}</a>)}
+  <nav class="flex" aria-label="Pie de página">
+    {nav.map((l) => <a href={l.href} class="inline-flex h-11 items-center px-2.5 text-[15px] font-medium text-body hover:text-violet sm:px-4">{l.label}</a>)}
   </nav>
-  <p class="text-sm text-muted">© {new Date().getFullYear()} Arzium · arzium.com.ar</p>
+  <p class="text-sm text-muted md:justify-self-end">© {new Date().getFullYear()} Arzium</p>
 </footer>

@@ -43,7 +43,7 @@ import { stack } from "../data/site";
       heights = words.map((w) => (w.parentElement as HTMLElement).offsetHeight);
       maxX = words.map((w) => Math.max(0, list.clientWidth - pad * 2 - w.offsetWidth));
       // La lista entra por abajo y sale por arriba: el recorrido define el alto de la pista.
-      track.style.height = `${panelH + listH + panelH * 0.3}px`;
+      track.style.height = `${panelH + listH}px`;
       update();
     };
 
@@ -53,9 +53,9 @@ import { stack } from "../data/site";
       const rect = track.getBoundingClientRect();
       const travel = track.offsetHeight - panelH;
       const p = reduced ? 0.5 : Math.min(1, Math.max(0, -rect.top / (travel || 1)));
-      // La lista arranca con la primera palabra cerca del borde inferior y termina con la última arriba.
-      const startY = panelH * 0.78;
-      const endY = panelH * 0.22 - listH;
+      // La lista arranca a media altura y termina con la última palabra todavía a la vista.
+      const startY = panelH * 0.5;
+      const endY = panelH * 0.6 - listH;
       const listY = startY + (endY - startY) * p;
       list.style.transform = `translate3d(0, ${listY}px, 0)`;
 

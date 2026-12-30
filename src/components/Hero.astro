@@ -1,6 +1,7 @@
 ---
 import { getImage } from "astro:assets";
 import icon from "../assets/arzium-icono-sin-fondo.png";
+import { calUrl } from "../data/site";
 
 /* Ícono optimizado que usan las partículas como "molde" (solo se lee su forma). */
 const mold = await getImage({ src: icon, width: 720, format: "png" });
@@ -13,12 +14,12 @@ const code: [string, string][] = [
   ["", "  foco: "], ["text-ink font-medium", '"tu negocio"'], ["", ",\n"],
   ["", "  entrega: "], ["text-ink font-medium", '"rápida y prolija"'], ["", ",\n"],
   ["", "});\n"],
-  ["", "proyecto.lanzar(); "], ["text-muted", "// 🚀"],
+  ["", "proyecto.lanzar(); "], ["text-muted", "// listo"],
 ];
 ---
 
 <section
-  class="relative -mt-16 grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto_auto] px-[var(--gutter)] pt-[84px] pb-7 sm:-mt-20 sm:pt-[90px]"
+  class="relative grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto_auto] px-[var(--gutter)] pt-[84px] pb-8"
   aria-labelledby="hero-title"
 >
   <div class="relative min-h-[300px]">
@@ -29,7 +30,7 @@ const code: [string, string][] = [
       aria-hidden="true"><code data-typed data-code={JSON.stringify(code)}></code><span class="inline-block h-[1.1em] w-[.55em] animate-blink bg-violet align-[-0.2em]"></span></pre>
 
     <p class="pointer-events-none absolute right-0 bottom-2 font-mono text-xs tracking-[.08em] text-muted uppercase" aria-hidden="true">
-      <span class="pointer-fine:hidden">Tocá el ícono</span><span class="hidden pointer-fine:inline">Pasá el cursor ↖</span>
+      <span class="pointer-fine:hidden">Tocá el ícono</span><span class="hidden pointer-fine:inline">Hacé clic en el ícono ↖</span>
     </p>
   </div>
 
@@ -50,9 +51,14 @@ const code: [string, string][] = [
     </span>
   </h1>
 
-  <div class="mt-9 flex justify-between pb-[76px] text-sm font-medium sm:text-base" aria-hidden="true">
-    <span>↓ Deslizá para ver</span>
-    <span>lo que construimos ↓</span>
+  <div class="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+    <p class="max-w-[46ch] text-lg leading-snug font-medium text-pretty text-body">
+      Diseñamos y construimos el software que hace el trabajo repetitivo de tu empresa.
+    </p>
+    <div class="flex shrink-0 items-center gap-6 font-semibold">
+      <a href={calUrl} data-cal-open class="inline-flex h-[52px] items-center rounded-full bg-violet px-7 text-white transition duration-300 ease-out-expo hover:-translate-y-0.5 active:scale-97">Agendá una llamada</a>
+      <a href="#trabajos" class="inline-flex h-11 items-center hover:text-violet">Ver trabajos ↓</a>
+    </div>
   </div>
 </section>
 

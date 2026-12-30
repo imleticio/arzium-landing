@@ -1,8 +1,9 @@
 import type { ImageMetadata } from "astro";
-import factum from "../assets/work/factum.jpg";
-import numa from "../assets/work/numa.jpg";
-import juridico from "../assets/work/juridico.jpg";
-import techmap from "../assets/work/techmap.jpg";
+
+/* Capturas de los proyectos: work/<nombre>-d1.jpg (computadora) y -m1.jpg (celular). */
+const files = import.meta.glob<ImageMetadata>("../assets/work/*-[dm][0-9].jpg", { eager: true, import: "default" });
+const pick = (start: string) => Object.keys(files).filter((f) => f.includes(`/${start}`)).sort().map((f) => files[f]!);
+const shots = (name: string) => ({ desktop: pick(`${name}-d`), phone: pick(`${name}-m`) });
 
 export const contact = {
   email: "arzium.dev@gmail.com",
@@ -16,8 +17,8 @@ export const contact = {
 export const cal = {
   link: "arzium-events/30min",
   namespace: "arzium",
-  /** Resumen del evento que se muestra en la tarjeta de Contacto. */
-  summary: "Reunión de 30 min · Google Meet",
+  /** Resumen del evento que se muestra en Contacto. */
+  summary: "30 minutos por Google Meet",
 } as const;
 export const calUrl = `https://cal.com/${cal.link}`;
 
@@ -33,50 +34,51 @@ export interface Project {
   url: string;
   category: "Sistema" | "Landing page";
   year: number;
-  tags: string[];
-  /** Letras del ícono y sus clases de color. */
-  icon: { text: string; className: string };
-  /** Captura del sitio; si falta se muestra una portada tipográfica. */
-  image?: { src: ImageMetadata; alt: string };
-  cover?: { title: string; subtitle: string };
+  /** Una línea: qué hace el proyecto. */
+  summary: string;
+  /** Color del resplandor detrás del proyecto. */
+  glow: string;
+  /** Recorrido del sitio: pantallas de computadora y de celular, en orden. */
+  desktop: ImageMetadata[];
+  phone: ImageMetadata[];
 }
 
 export const projects: Project[] = [
   {
-    name: "Factum",
-    url: "https://factum.arzium.com.ar",
-    category: "Sistema",
+    name: "Federico & Asociados",
+    url: "https://estudiojuridicofederico.netlify.app",
+    category: "Landing page",
     year: 2026,
-    tags: ["Captura y preservación forense de evidencia digital", "Dispositivos móviles", "Acceso por agente", "Tema claro/oscuro"],
-    icon: { text: "F", className: "bg-[#1b1d21] text-[#7fd858]" },
-    image: { src: factum, alt: "Pantalla de acceso de Factum" },
-  },
-  {
-    name: "Numa",
-    url: "https://numa.arzium.com.ar",
-    category: "Sistema",
-    year: 2026,
-    tags: ["Turnos y seguimiento nutricional", "Base de alimentos con valores nutricionales", "Acceso con Google", "Web app"],
-    icon: { text: "N", className: "bg-[#e9f6e3] text-[#3a8f2c]" },
-    image: { src: numa, alt: "Panel de Numa: base de alimentos con valores nutricionales" },
+    summary: "Estudio jurídico y pericial: áreas de práctica, reseñas y formulario de consulta.",
+    glow: "196 146 64",
+    ...shots("federico"),
   },
   {
     name: "TechMap",
     url: "https://techmap.com.ar",
     category: "Landing page",
     year: 2026,
-    tags: ["Seguridad electrónica", "Catálogo de servicios", "Contacto directo", "SEO local"],
-    icon: { text: "T", className: "bg-[#0f1720] text-white" },
-    image: { src: techmap, alt: "Portada del sitio de TechMap: cámaras de seguridad y alarmas" },
+    summary: "Sitio de seguridad electrónica con catálogo de servicios, contacto directo y SEO local.",
+    glow: "46 120 255",
+    ...shots("techmap"),
   },
   {
-    name: "Federico & Asociados",
-    url: "https://estudiojuridicofederico.netlify.app",
-    category: "Landing page",
+    name: "Factum",
+    url: "https://factum.arzium.com.ar",
+    category: "Sistema",
     year: 2026,
-    tags: ["Estudio jurídico y pericial", "Áreas de práctica", "Formulario de consulta", "Reseñas", "FAQ"],
-    icon: { text: "F&A", className: "bg-[#1a1612] text-[#d4b07a] text-[10px]" },
-    image: { src: juridico, alt: "Portada del sitio de Federico & Asociados" },
+    summary: "Captura y preserva evidencia digital de dispositivos móviles, con acceso propio para cada agente.",
+    glow: "101 190 60",
+    ...shots("factum"),
+  },
+  {
+    name: "Numa",
+    url: "https://numa.arzium.online",
+    category: "Sistema",
+    year: 2026,
+    summary: "Atiende el WhatsApp del consultorio de nutrición, agenda turnos, cobra señas y guarda cada ficha.",
+    glow: "36 184 120",
+    ...shots("numa"),
   },
 ];
 

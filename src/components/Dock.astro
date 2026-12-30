@@ -8,21 +8,29 @@ const ticker = "Sistemas · Landing pages · Capacitaciones · Desarrollo a medi
 
 <nav
   aria-label="Principal"
-  class="fixed bottom-5 left-1/2 z-50 grid w-[min(700px,calc(100%-32px))] -translate-x-1/2 animate-dock-in grid-cols-[auto_1fr_auto] items-center gap-[18px] rounded-[14px] bg-panel py-2 pr-3.5 pl-2 text-white shadow-[0_20px_40px_-20px_rgba(0,0,0,.45)]"
+  class="fixed bottom-5 left-1/2 z-50 grid w-[min(700px,calc(100%-32px))] -translate-x-1/2 animate-dock-in grid-cols-[auto_1fr_auto] items-center gap-x-4 rounded-2xl bg-panel p-2 text-white shadow-[0_24px_48px_-20px_rgba(0,0,0,.55),inset_0_0_0_1px_rgba(255,255,255,.08)]"
 >
   <a
     href="#top"
     aria-label="Arzium, volver arriba"
-    class="group grid size-[52px] place-items-center rounded-[9px] bg-white sm:size-16"
+    class="group grid size-12 place-items-center rounded-lg bg-white"
   >
-    <Image src={icon} alt="" width={128} height={128} class="size-10 transition-transform duration-300 ease-out-expo group-hover:scale-110 sm:size-12" />
+    <Image src={icon} alt="" width={128} height={128} class="size-9 transition-transform duration-300 ease-out-expo group-hover:scale-110" />
   </a>
 
   <div class="mask-fade-r min-w-0 overflow-hidden">
-    <strong class="block text-lg font-semibold tracking-[-0.01em]">ARZIUM</strong>
-    <div class="flex w-max animate-marquee-fast text-[13px] tracking-[.1em] whitespace-pre text-white/60 uppercase" aria-hidden="true">
+    <strong class="block text-[15px] leading-5 font-semibold tracking-[-0.01em]">ARZIUM</strong>
+    <div class="flex w-max animate-marquee-fast text-[11px] tracking-[.1em] whitespace-pre text-white/60 uppercase" aria-hidden="true">
       <span>{ticker}</span><span>{ticker}</span>
     </div>
+  </div>
+
+  <!-- Escritorio: secciones a la vista, con una marca que se desliza hasta la actual. -->
+  <div data-dock-links class="relative flex max-sm:hidden">
+    <span data-dock-mark class="absolute inset-y-0 left-0 w-0 rounded-lg bg-violet opacity-0 transition-[translate,width,opacity] duration-500 ease-out-expo" aria-hidden="true"></span>
+    {nav.map((n) => (
+      <a href={n.href} class="relative flex h-12 items-center rounded-lg px-3.5 text-[15px] font-medium text-white/70 transition-colors duration-200 hover:text-white aria-[current]:text-white">{n.label}</a>
+    ))}
   </div>
 
   <button
@@ -31,21 +39,22 @@ const ticker = "Sistemas · Landing pages · Capacitaciones · Desarrollo a medi
     aria-expanded="false"
     aria-controls="dock-menu"
     aria-label="Abrir menú"
-    class="group grid size-11 cursor-pointer place-content-center gap-[5px] rounded-lg hover:bg-white/10"
+    class="group grid size-12 cursor-pointer place-content-center gap-[5px] rounded-lg hover:bg-white/10 sm:hidden"
   >
     <span class="block h-0.5 w-[22px] bg-white transition duration-300 ease-out-expo group-aria-expanded:translate-y-[7px] group-aria-expanded:rotate-45"></span>
     <span class="block h-0.5 w-[22px] bg-white transition-opacity group-aria-expanded:opacity-0"></span>
     <span class="block h-0.5 w-[22px] bg-white transition duration-300 ease-out-expo group-aria-expanded:-translate-y-[7px] group-aria-expanded:-rotate-45"></span>
   </button>
 
-  <div id="dock-menu" hidden class="col-span-full grid grid-cols-2 gap-1.5 pt-1.5 pb-1 pl-1.5 sm:grid-cols-4 [&[hidden]]:hidden">
-    {
-      nav.map((n) => (
-        <a href={n.href} class="rounded-lg bg-white/5 px-3 py-3.5 text-center font-semibold transition-colors hover:bg-violet">
-          {n.label}
-        </a>
-      ))
-    }
+  <!-- Celular: el menú crece desde el mismo dock. -->
+  <div id="dock-menu" inert class="col-span-full grid grid-rows-[0fr] transition-[grid-template-rows] duration-400 ease-out-expo sm:hidden [&:not([inert])]:grid-rows-[1fr]">
+    <div class="min-h-0 overflow-hidden">
+      <div class="grid grid-cols-2 gap-1.5 pt-2">
+        {nav.map((n) => (
+          <a href={n.href} class="rounded-lg bg-white/6 px-3 py-3.5 text-center font-semibold active:bg-violet">{n.label}</a>
+        ))}
+      </div>
+    </div>
   </div>
 </nav>
 
@@ -56,17 +65,45 @@ const ticker = "Sistemas · Landing pages · Capacitaciones · Desarrollo a medi
     const setOpen = (open: boolean) => {
       toggle.setAttribute("aria-expanded", String(open));
       toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-      menu.hidden = !open;
+      menu.inert = !open;
     };
-    toggle.addEventListener("click", () => setOpen(menu.hidden));
+    toggle.addEventListener("click", () => setOpen(menu.inert));
     menu.addEventListener("click", (e) => {
       if ((e.target as Element).closest("a")) setOpen(false);
     });
     addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !menu.hidden) {
+      if (e.key === "Escape" && !menu.inert) {
         setOpen(false);
         toggle.focus();
       }
     });
+  }
+
+  /* Marca la sección que cruza el centro de la pantalla. */
+  const mark = document.querySelector<HTMLElement>("[data-dock-mark]");
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-dock-links] a")];
+  if (mark && links.length) {
+    let current: HTMLAnchorElement | undefined;
+    const place = () => {
+      for (const l of links) l === current ? l.setAttribute("aria-current", "true") : l.removeAttribute("aria-current");
+      mark.style.opacity = current ? "1" : "0";
+      if (!current) return;
+      mark.style.width = `${current.offsetWidth}px`;
+      mark.style.translate = `${current.offsetLeft}px 0`;
+    };
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const link = links.find((l) => l.hash === `#${e.target.id}`);
+        if (e.isIntersecting) current = link;
+        else if (current === link) current = undefined;
+      }
+      place();
+    }, { rootMargin: "-50% 0px -50% 0px" });
+    for (const l of links) {
+      const section = document.querySelector(l.hash);
+      if (section) io.observe(section);
+    }
+    addEventListener("resize", place);
+    document.fonts?.ready.then(place);
   }
 </script>
