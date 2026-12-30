@@ -7,6 +7,7 @@ import Ribbons from "../components/Ribbons.astro";
 import Live from "../components/Live.astro";
 import Money from "../components/Money.astro";
 import Work from "../components/Work.astro";
+import Veylo from "../components/Veylo.astro";
 import Services from "../components/Services.astro";
 import Stack from "../components/Stack.astro";
 import Contact from "../components/Contact.astro";
@@ -19,9 +20,13 @@ import Footer from "../components/Footer.astro";
     <Hero />
     <Ribbons />
     <About />
-    <Live />
     <Money />
-    <Work />
+    <!-- Primero Numa, presentada; después el resto. El menú "Trabajos" lleva acá. -->
+    <div id="trabajos">
+      <Live />
+      <Work />
+      <Veylo />
+    </div>
     <Services />
     <Stack />
     <Contact />

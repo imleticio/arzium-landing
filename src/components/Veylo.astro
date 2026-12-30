@@ -1,0 +1,85 @@
+---
+import { calUrl, contact } from "../data/site";
+import { seal } from "../scripts/seal";
+
+/* Adelanto de Veylo, sin mostrar el producto: un código de barras cuenta la idea y al final aparece el nombre.
+   Las pantallas se suman en el lanzamiento. */
+const lines = ["Un local.", "Muchos dueños.", "Una sola caja."];
+const last = lines.length;
+
+/* Cada color es un dueño: `to` es hasta qué porcentaje del ancho llega y `tall`, el alto de sus barras. */
+const owners = [
+  { hue: "#ff6a2b", to: 24, tall: 0.62 },
+  { hue: "#35c46a", to: 43, tall: 0.94 },
+  { hue: "#b06bff", to: 60, tall: 0.48 },
+  { hue: "#22b8d8", to: 82, tall: 0.78 },
+  { hue: "#ff4a8d", to: 100, tall: 0.56 },
+];
+/* Barras siempre iguales: el ancho y la separación salen de una cuenta fija. */
+let seed = 7;
+const next = (n: number) => (seed = (seed * 73 + 41) % 997) % n;
+const bars: { x: number; w: number; hue: string; tall: number }[] = [];
+for (let x = 0; x < 99; ) {
+  const w = Math.min([0.35, 0.6, 0.95, 1.35][next(4)]!, 100 - x);
+  const o = owners.find((o) => x < o.to)!;
+  bars.push({ x: +x.toFixed(2), w, hue: o.hue, tall: o.tall });
+  x += w + 0.4 + next(3) * 0.3;
+}
+---
+
+<section class="veylo" data-veylo data-cover aria-labelledby="veylo-title">
+  <div class="veylo-pin">
+    <div class="veylo-box" data-step={last}>
+      <div class="veylo-bars" aria-hidden="true">
+        {bars.map((b) => <i style={`--x:${b.x};--w:${b.w};--own:${b.hue};--tall:${b.tall}`} />)}
+      </div>
+
+      <div class="veylo-lines">
+        {lines.map((l) => <p>{l}</p>)}
+        <div class="veylo-end is-now">
+          <h2 id="veylo-title" aria-label="Veylo, próximamente">
+            <svg viewBox="0 6 118 90" aria-hidden="true">
+              <defs>
+                <linearGradient id="veylo-tag" x1="18" y1="22" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#C04BFF" /><stop offset=".45" stop-color="#7A1FE6" /><stop offset=".78" stop-color="#22098F" /><stop offset="1" stop-color="#5B2BEF" />
+                </linearGradient>
+              </defs>
+              <g transform="rotate(-17 58 54)">
+                <path d="M12 52 L30 28 L104 28 L104 80 L30 80 Z" fill="url(#veylo-tag)" stroke="url(#veylo-tag)" stroke-width="12" stroke-linejoin="round" />
+                <circle cx="30" cy="54" r="6.5" fill="#fff" />
+              </g>
+              <path d="M31 62 C 12 58, 2 44, 7 33 C 12 22, 28 21, 36 30" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" />
+              <path d="M47 40 L60 67 L78 32" fill="none" stroke="#fff" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg><span aria-hidden="true">eylo</span>
+          </h2>
+          <p><b>Próximamente.</b> El sistema para locales donde venden muchos emprendedores.</p>
+          <a href={calUrl} data-wa={seal(contact.phones[0].wa)} data-say="Hola, Arzium. Quiero enterarme cuando salga Veylo.">Avisame cuando salga <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/contact";
+
+  const root = document.querySelector<HTMLElement>("[data-veylo]");
+  if (root && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const box = root.querySelector<HTMLElement>(".veylo-box")!;
+    const lines = [...root.querySelector(".veylo-lines")!.children];
+    let step = -1, queued = false;
+    /* La sección queda fija y el scroll pasa las frases. El nombre se queda un poco más. */
+    const update = () => {
+      queued = false;
+      const p = -root.getBoundingClientRect().top / (root.offsetHeight - innerHeight);
+      const n = Math.min(lines.length - 1, Math.max(0, Math.floor(p / 0.23)));
+      if (n === step) return;
+      step = n;
+      box.dataset.step = String(n);
+      lines.forEach((l, i) => { l.classList.toggle("is-now", i === n); l.classList.toggle("is-past", i < n); });
+    };
+    update();
+    addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+    new IntersectionObserver(([e]) => box.classList.toggle("in", e!.isIntersecting), { threshold: 0.3 }).observe(box);
+  }
+</script>
