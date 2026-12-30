@@ -1,39 +1,211 @@
 ---
-import SectionHead from "./SectionHead.astro";
-import { services } from "../data/site";
+import { Picture } from "astro:assets";
+import house from "../assets/demo/arquitectura.jpg";
+import gym from "../assets/demo/gimnasio.jpg";
+import iceCream from "../assets/demo/heladeria.jpg";
+import { calUrl, contact, services } from "../data/site";
+import { seal } from "../scripts/seal";
+
+/* Cada servicio se demuestra en su tarjeta. Los datos y negocios son de ejemplo. */
+const [system, landing, training] = services as [(typeof services)[0], (typeof services)[0], (typeof services)[0]];
+const wa = seal(contact.phones[0].wa);
+
+/* Lo que hoy anda suelto y en qué se convierte. x, y y r: dónde y cómo cae cada cosa. */
+const loose = [
+  { kind: "chat", was: "Hola!! ya está lo mío?", x: -8, y: -36, r: 5, title: "Pedido de Sosa", now: "Listo para retirar" },
+  { kind: "note", was: "llamar a Ruiz x presupuesto", x: 5, y: -52, r: -7, title: "Presupuesto de Ruiz", now: "Llamar hoy" },
+  { kind: "sheet", was: "stock_FINAL_v3.xlsx", x: -3, y: -6, r: -3, title: "Filtro de aceite", now: "Quedan 2, reponer" },
+  { kind: "bill", was: "Factura vencida", x: 9, y: -8, r: 6, title: "Factura de Torres", now: "Vence mañana" },
+];
+
+/* Fotos de Unsplash (uso libre, sin atribución obligatoria). */
+const sites = [
+  { id: "gym", tab: "Gimnasio", brand: "Fuerza", title: "Entrená en serio.", cta: "Probá una clase", photo: gym },
+  { id: "casa", tab: "Arquitectura", brand: "Lindero", title: "Casas metidas en el cerro.", cta: "Ver obras", photo: house },
+  { id: "helado", tab: "Heladería", brand: "Copo", title: "Helado hasta en invierno.", cta: "Pedir ahora", photo: iceCream },
+];
+
+const colors = [
+  { css: "royalblue", name: "Azul" },
+  { css: "crimson", name: "Rojo" },
+  { css: "seagreen", name: "Verde" },
+  { css: "rebeccapurple", name: "Violeta" },
+];
 ---
 
-<section id="servicios" class="px-[var(--gutter)] pt-[clamp(80px,12vw,180px)]" aria-labelledby="services-title">
-  <SectionHead id="services-title" title="Servicios">
-    <p class="max-w-[34ch] text-lg text-body">
-      Tres formas de trabajar juntos. Todas empiezan igual: entendiendo tu negocio antes de escribir una línea de código.
-    </p>
-  </SectionHead>
+<section id="servicios" class="try" data-try aria-labelledby="services-title">
+  <h2 id="services-title">Servicios <em>que podés probar.</em></h2>
 
-  <ol>
-    {
-      services.map((s, i) => (
-        <li class="reveal group relative isolate grid gap-[var(--gutter)] border-b border-line py-9 transition-colors duration-300 hover:text-white sm:grid-cols-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(0,4fr)_minmax(0,4fr)_minmax(0,4fr)]">
-          <span
-            class="absolute inset-y-0 -inset-x-[var(--gutter)] -z-10 origin-bottom scale-y-0 bg-violet transition-transform duration-500 ease-out-expo group-hover:scale-y-100"
-            aria-hidden="true"
-          />
-          <span class="pt-2.5 font-mono text-sm text-muted transition-colors group-hover:text-white">
-            {String(i + 1).padStart(2, "0")}
-          </span>
-          <h3 class="text-[clamp(30px,3.6vw,54px)] leading-none font-extrabold tracking-[-0.04em]">{s.name}</h3>
-          <p class="max-w-[38ch] text-lg text-body transition-colors group-hover:text-white sm:col-start-2 lg:col-start-auto">
-            {s.description}
-          </p>
-          <ul class="sm:col-start-2 lg:col-start-auto">
-            {s.bullets.map((b) => (
-              <li class="border-b border-current/20 py-[7px] font-medium">
-                <span class="text-violet group-hover:text-white">→</span> {b}
+  <div class="try-grid">
+    <article class="try-card is-wide" data-card>
+      <div class="try-copy">
+        <h3>{system.name}</h3>
+        <p>{system.description}</p>
+        <ul>{system.bullets.map((b) => <li>{b}</li>)}</ul>
+        <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Quiero un sistema para mi negocio.">Quiero un sistema <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="try-demo">
+        <div class="mess is-tidy" data-mess>
+          <div class="mess-head"><b>Pendientes</b><span data-left aria-live="polite">{loose.length} por resolver</span></div>
+          <ul>
+            {loose.map((l, i) => (
+              <li style={`--i:${i};--x:${l.x};--y:${l.y}px;--r:${l.r}deg`}>
+                <span class:list={["was", `is-${l.kind}`]} aria-hidden="true">
+                  {l.kind === "sheet" ? <><b>{l.was}</b><i /><i /><i /><i /><i /><i /></> : l.was}
+                  {l.kind === "bill" && <b>$ 184.000</b>}
+                </span>
+                <button type="button" class="now" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
+                  <b>{l.title}</b><span>{l.now}</span>
+                </button>
               </li>
             ))}
           </ul>
-        </li>
-      ))
-    }
-  </ol>
+        </div>
+        <div class="try-seg" data-seg="mess" role="group" aria-label="Comparar">
+          <button type="button" aria-pressed="false">Como está hoy</button>
+          <button type="button" aria-pressed="true">Con tu sistema</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="try-card is-site" data-card>
+      <div class="try-copy">
+        <h3>{landing.name}</h3>
+        <p>{landing.description}</p>
+        <ul>{landing.bullets.map((b) => <li>{b}</li>)}</ul>
+        <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Quiero una landing page para mi negocio.">Quiero una página <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="try-demo">
+        <div class="sites" data-sites aria-hidden="true">
+          {["is-desk", "is-phone"].map((frame) => (
+            <div class:list={["frame", frame]}>
+              {sites.map((s, i) => (
+                <div class:list={["site", `site-${s.id}`, i === 0 && "is-now"]} data-site={i}>
+                  <Picture src={s.photo} alt="" formats={["webp"]} widths={[480, 900, 1600]} sizes={frame === "is-desk" ? "(min-width: 1000px) 50vw, 90vw" : "(min-width: 1000px) 24vw, 50vw"} />
+                  <b>{s.brand}</b><p>{s.title}</p><span>{s.cta}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div class="try-seg" data-seg="sites" role="group" aria-label="Negocio de ejemplo">
+          {sites.map((s, i) => <button type="button" aria-pressed={i === 0 ? "true" : "false"}>{s.tab}</button>)}
+        </div>
+      </div>
+    </article>
+
+    <article class="try-card is-learn" data-card>
+      <div class="try-copy">
+        <h3>{training.name}</h3>
+        <p>{training.description}</p>
+        <ul>{training.bullets.map((b) => <li>{b}</li>)}</ul>
+        <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Quiero una capacitación.">Quiero aprender <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="try-demo">
+        <div class="learn" data-learn style={`--c:${colors[0]!.css}`}>
+          <p class="learn-out" data-out aria-hidden="true">Hola, mundo</p>
+          <div class="learn-code">
+            <label><span>&lt;h1&gt;</span><input type="text" value="Hola, mundo" maxlength="26" autocomplete="off" spellcheck="false" aria-label="Escribí el título de tu página" data-in /><span>&lt;/h1&gt;</span></label>
+            <div>
+              <span>background: <b data-name>{colors[0]!.css}</b></span>
+              <span class="learn-colors">{colors.map((c, i) => <button type="button" aria-label={c.name} aria-pressed={i === 0 ? "true" : "false"} data-paint={c.css} style={`--k:${c.css}`} />)}</span>
+            </div>
+          </div>
+        </div>
+        <p class="learn-note">Escribí algo: ya estás programando.</p>
+      </div>
+    </article>
+  </div>
 </section>
+
+<script>
+  import "../scripts/contact";
+
+  const root = document.querySelector<HTMLElement>("[data-try]");
+  if (root) {
+    const $ = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
+    const all = (q: string, from: ParentNode = root) => [...from.querySelectorAll<HTMLElement>(q)];
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const press = (list: HTMLElement[], now: number) => list.forEach((b, i) => b.setAttribute("aria-pressed", String(i === now)));
+
+    /* La pastilla se desliza hasta la opción elegida. */
+    const segment = (name: string, pick: (i: number, byHand: boolean) => void) => {
+      const seg = $(`[data-seg=${name}]`), buttons = all("button", seg);
+      const pill = () => {
+        const b = buttons.find((x) => x.getAttribute("aria-pressed") === "true")!;
+        seg.style.setProperty("--px", `${b.offsetLeft}px`);
+        seg.style.setProperty("--pw", `${b.offsetWidth}px`);
+      };
+      const set = (i: number, byHand = false) => { press(buttons, i); pill(); pick(i, byHand); };
+      buttons.forEach((b, i) => b.addEventListener("click", () => set(i, true)));
+      new ResizeObserver(pill).observe(seg);
+      return set;
+    };
+
+    /* Lo que corre solo, corre únicamente mientras se ve. */
+    const whileSeen = (el: HTMLElement, start: () => void, stop: () => void) =>
+      new IntersectionObserver(([e]) => (e!.isIntersecting ? start() : stop()), { threshold: 0.45 }).observe(el);
+
+    /* Sistemas: lo suelto se acomoda en una lista, y la lista se puede resolver. */
+    const mess = $("[data-mess]"), rows = all(".now", mess), left = $("[data-left]");
+    let sorted = false, wait = 0;
+    const tidy = segment("mess", (i, byHand) => {
+      if (byHand) { sorted = true; clearTimeout(wait); }
+      mess.classList.toggle("is-tidy", i === 1);
+      rows.forEach((r) => { r.inert = i === 0; });
+    });
+    rows.forEach((r) => r.addEventListener("click", () => {
+      r.setAttribute("aria-pressed", String(r.getAttribute("aria-pressed") !== "true"));
+      const n = rows.filter((x) => x.getAttribute("aria-pressed") !== "true").length;
+      left.textContent = n ? `${n} por resolver` : "Todo al día";
+      mess.classList.toggle("is-done", !n);
+    }));
+    if (!still) {
+      tidy(0);
+      whileSeen(mess, () => { if (!sorted) wait = window.setTimeout(() => { sorted = true; tidy(1); }, 1500); }, () => clearTimeout(wait));
+    }
+
+    /* Landing pages: mismo contenido, tres diseños que no se parecen. */
+    const sites = $("[data-sites]");
+    let site = 0, turn = 0, chosen = still;
+    const show = segment("sites", (i, byHand) => {
+      if (byHand) { chosen = true; clearInterval(turn); }
+      site = i;
+      all("[data-site]", sites).forEach((el) => el.classList.toggle("is-now", Number(el.dataset.site) === i));
+    });
+    whileSeen(sites, () => { clearInterval(turn); if (!chosen) turn = window.setInterval(() => show((site + 1) % 3), 3200); }, () => clearInterval(turn));
+
+    /* Capacitaciones: la primera página de alguien que nunca programó. */
+    const learn = $("[data-learn]"), input = $<HTMLInputElement>("[data-in]"), out = $("[data-out]");
+    const lines = ["Mi primera página", "Esto lo hice yo", "Hola, mundo"];
+    let typing = 0, mine = still;
+    const write = () => { out.textContent = input.value || "\u00a0"; };
+    const own = () => { mine = true; clearTimeout(typing); };
+    input.addEventListener("focus", own);
+    input.addEventListener("input", write);
+    all("[data-paint]", learn).forEach((b, i, list) => b.addEventListener("click", () => {
+      own();
+      press(list, i);
+      learn.style.setProperty("--c", b.dataset.paint!);
+      $("[data-name]").textContent = b.dataset.paint!;
+    }));
+    let line = 0, erase = true;
+    const type = () => {
+      const goal = lines[line];
+      if (mine || !goal) return;
+      const now = input.value;
+      if (erase && now) input.value = now.slice(0, -1);
+      else { erase = false; input.value = goal.slice(0, now.length + 1); }
+      write();
+      const full = !erase && input.value === goal;
+      if (full) { line++; erase = true; }
+      typing = window.setTimeout(type, full ? 2200 : erase ? 32 : 75);
+    };
+    whileSeen(learn, () => { clearTimeout(typing); typing = window.setTimeout(type, 1600); }, () => clearTimeout(typing));
+    write();
+
+    const enter = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); enter.unobserve(e.target); } }), { threshold: 0.12 });
+    all("[data-card]").forEach((c) => enter.observe(c));
+  }
+</script>

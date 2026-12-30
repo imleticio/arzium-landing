@@ -1,59 +1,146 @@
 ---
-import { Image } from "astro:assets";
-import SectionHead from "./SectionHead.astro";
+import { Picture } from "astro:assets";
 import { projects } from "../data/site";
 
-const count = String(projects.length).padStart(2, "0");
 ---
 
-<section id="trabajos" class="px-[var(--gutter)] pt-[clamp(80px,12vw,180px)]" aria-labelledby="work-title">
-  <SectionHead id="work-title" title="Trabajos" sup="’26">
-    <span class="font-mono text-sm">( {count} )</span>
-  </SectionHead>
+<section id="trabajos" class="flow" data-flow data-cover style={`--n:${projects.length}`} aria-labelledby="work-title" aria-roledescription="carrusel">
+  <div class="flow-pin">
+  <h2 id="work-title">Trabajos <em>que podés abrir.</em></h2>
 
-  <ul class="grid gap-x-[var(--gutter)] gap-y-16 lg:grid-cols-2">
-    {
-      projects.map((p) => (
-        <li class="reveal">
-          <a href={p.url} target="_blank" rel="noopener" class="group block">
-            <div class="aspect-[16/10] overflow-hidden rounded-md bg-line">
-              {p.image ? (
-                <Image
-                  src={p.image.src}
-                  alt={p.image.alt}
-                  widths={[720, 1080, 1440]}
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  class="size-full scale-[1.02] object-cover object-top transition-transform duration-1000 ease-out-expo group-hover:scale-[1.07]"
-                />
-              ) : (
-                <div
-                  class="grid size-full place-items-center bg-[#0f1720] bg-[radial-gradient(circle_at_30%_20%,rgba(75,5,248,.5),transparent_55%),radial-gradient(circle_at_80%_90%,rgba(0,200,255,.25),transparent_50%)] transition-[filter] duration-500 group-hover:brightness-110 group-hover:saturate-150"
-                  aria-hidden="true"
-                >
-                  <span class="text-center text-[clamp(40px,6vw,96px)] leading-[.9] font-black tracking-[-0.05em] text-white uppercase">
-                    {p.cover?.title}
-                    <small class="mt-3.5 block font-mono text-[13px] font-normal tracking-[.04em] opacity-70">{p.cover?.subtitle}</small>
-                  </span>
-                </div>
-              )}
-            </div>
+  <div class="flow-glow" aria-hidden="true">
+    {projects.map((p, i) => <i class:list={[i === 0 && "is-now"]} style={`--c:${p.glow}`} />)}
+  </div>
 
-            <div class="mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-x-3.5 sm:grid-cols-[auto_1fr_auto_auto_auto]">
-              <span class:list={["grid size-9 place-items-center rounded-lg text-[13px] font-extrabold", p.icon.className]} aria-hidden="true">
-                {p.icon.text}
-              </span>
-              <h3 class="text-[22px] font-semibold tracking-[-0.02em]">{p.name}</h3>
-              <span class="col-start-2 row-start-2 font-medium text-muted sm:col-start-auto sm:row-start-auto">{p.category}</span>
-              <span class="font-medium text-muted max-sm:hidden">{p.year}</span>
-              <span
-                class="col-start-3 row-start-1 grid size-9 place-items-center rounded-full border border-line transition duration-300 ease-out-expo group-hover:rotate-45 group-hover:border-violet group-hover:bg-violet group-hover:text-white sm:col-start-auto sm:row-start-auto"
-                aria-hidden="true"
-              >↗</span>
+  <ul class="flow-track" data-track>
+    {projects.map((p, i) => (
+      <li class:list={[i === 0 && "is-now"]} style={`--d:${i}`}>
+        <a href={p.url} target="_blank" rel="noopener" aria-label={`Abrir el sitio de ${p.name}`}>
+          <div class="screen" style={`--shots:${p.desktop.length}`}>
+            <div class:list={["reel", p.desktop.length > 1 && "tour"]}>
+              {p.desktop.map((src) => <Picture src={src} alt="" formats={["webp"]} widths={[900, 1440, 2160].filter((w) => w <= src.width)} sizes="(min-width: 700px) 62vw, 1px" />)}
             </div>
-            <p class="mt-2.5 font-mono text-[12.5px] tracking-[.03em] text-muted uppercase">{p.tags.join(" · ")}</p>
-          </a>
-        </li>
-      ))
-    }
+          </div>
+          <div class:list={["phone", p.phone.length === 1 && "only-narrow"]}>
+            <div class:list={["reel", p.phone.length > 1 && "tour"]}>
+              {p.phone.map((src) => <Picture src={src} alt="" formats={["webp"]} widths={[390, 780].filter((w) => w <= src.width)} sizes="(min-width: 700px) 13vw, 66vw" />)}
+            </div>
+          </div>
+        </a>
+      </li>
+    ))}
   </ul>
+
+  <div class="flow-bar">
+    <button type="button" data-step="-1" aria-label="Proyecto anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+    <div class="flow-dots">
+      {projects.map((p, i) => <button type="button" class:list={[i === 0 && "is-now"]} data-to={i} aria-label={p.name} aria-current={i === 0 ? "true" : undefined}><i /></button>)}
+    </div>
+    <button type="button" data-step="1" aria-label="Proyecto siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+    <button type="button" data-play aria-label="Pausar el recorrido"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12M15 6v12" /><path class="play" d="M8 5.5v13l10.5-6.5z" /></svg></button>
+  </div>
+
+  <div class="flow-info">
+    {projects.map((p, i) => (
+      <div class:list={[i === 0 && "is-now"]}>
+        <h3>{p.name}</h3>
+        <p><span>{p.category}, {p.year}.</span> {p.summary}</p>
+        <a href={p.url} target="_blank" rel="noopener">Abrir el sitio <span aria-hidden="true">↗</span></a>
+      </div>
+    ))}
+  </div>
+  </div>
 </section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-flow]");
+  if (root) {
+    const track = root.querySelector<HTMLElement>("[data-track]")!;
+    const items = [...track.children] as HTMLElement[];
+    const dots = [...root.querySelectorAll<HTMLElement>("[data-to]")];
+    const groups = [items, [...root.querySelectorAll(".flow-glow i")], [...root.querySelectorAll(".flow-info > div")], dots];
+    const steps = [...root.querySelectorAll<HTMLButtonElement>("[data-step]")];
+    const play = root.querySelector<HTMLElement>("[data-play]")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const pin = root.querySelector<HTMLElement>(".flow-pin")!;
+    /* Con animaciones, bajar la página pasa los proyectos. Sin ellas, es un carrusel común. */
+    const pinned = !still.matches;
+    root.classList.toggle("is-pinned", pinned);
+    const last = items.length - 1, HOLD = 0.25; // alto de ventana que espera el primero y el último
+    let now = -1, queued = false, width = 0;
+    const top = () => scrollY + root.getBoundingClientRect().top;
+    const stretch = () => (root.offsetHeight - innerHeight * (1 + HOLD * 2)) / last; // scroll entre un proyecto y el siguiente
+
+    const go = (i: number, smooth = true) => {
+      const to = Math.min(last, Math.max(0, i)), el = items[to]!, behavior = smooth && !still.matches ? "smooth" : "instant";
+      if (pinned) scrollTo({ top: top() + innerHeight * HOLD + to * stretch(), behavior });
+      else track.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - track.clientWidth / 2, behavior });
+    };
+
+    /* Dónde estamos, en proyectos (1.5 = entre el segundo y el tercero). Cerca de cada uno se detiene. */
+    const position = () => {
+      if (!pinned) return (track.scrollLeft + track.clientWidth / 2 - items[0]!.offsetLeft) / width - 0.5;
+      const raw = Math.min(last, Math.max(0, (-root.getBoundingClientRect().top - innerHeight * HOLD) / stretch()));
+      const i = Math.floor(raw), k = Math.min(1, Math.max(0, (raw - i - 0.22) / 0.56));
+      return i + k * k * (3 - 2 * k);
+    };
+
+    /* --d dice cuán lejos está cada pantalla del centro (en pantallas): de ahí salen giro, tamaño y capa. */
+    const update = () => {
+      queued = false;
+      const pos = position();
+      if (pinned) track.style.transform = `translate3d(${(-pos * width).toFixed(2)}px, 0, 0)`;
+      let near = 0, best = Infinity;
+      items.forEach((el, i) => {
+        const d = i - pos;
+        el.style.setProperty("--d", d.toFixed(3));
+        el.style.zIndex = String(10 - Math.round(Math.abs(d) * 2));
+        if (Math.abs(d) < best) { best = Math.abs(d); near = i; }
+      });
+      if (near === now) return;
+      now = near;
+      for (const g of groups) g.forEach((el, i) => el.classList.toggle("is-now", i === now));
+      dots.forEach((el, i) => (i === now ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current")));
+      steps[0]!.disabled = now === 0;
+      steps[1]!.disabled = now === last;
+    };
+
+    (pinned ? window : track).addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+    new ResizeObserver(() => { width = items[0]!.offsetWidth; if (!pinned && now > 0) go(now, false); update(); }).observe(pin);
+
+    /* En el celular también se puede pasar con el dedo. */
+    let x = 0, y = 0;
+    if (pinned) {
+      track.addEventListener("touchstart", (e) => { x = e.touches[0]!.clientX; y = e.touches[0]!.clientY; }, { passive: true });
+      track.addEventListener("touchend", (e) => {
+        const dx = e.changedTouches[0]!.clientX - x, dy = e.changedTouches[0]!.clientY - y;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) go(now - Math.sign(dx));
+      }, { passive: true });
+    }
+
+    /* Tocar un costado lo trae al centro; tocar el del centro abre el sitio. */
+    items.forEach((el, i) => {
+      el.addEventListener("click", (e) => { if (i !== now) { e.preventDefault(); go(i); } });
+      el.addEventListener("focusin", () => { if (i !== now && el.querySelector(":focus-visible")) go(i); });
+    });
+    steps.forEach((b) => b.addEventListener("click", () => go(now + Number(b.dataset.step))));
+    dots.forEach((b, i) => b.addEventListener("click", () => go(i)));
+    play.addEventListener("click", () => {
+      const paused = root.classList.toggle("is-paused");
+      play.setAttribute("aria-label", paused ? "Reanudar el recorrido" : "Pausar el recorrido");
+    });
+
+    /* Las pantallas que siguen en el recorrido están fuera de vista: se cargan todas al acercarse. */
+    const near = new IntersectionObserver(([e]) => {
+      if (!e!.isIntersecting) return;
+      near.disconnect();
+      track.querySelectorAll("img").forEach((img) => { if (img.offsetWidth) img.loading = "eager"; });
+    }, { rootMargin: "1200px 0px" });
+    near.observe(root);
+
+    /* Las pantallas se abren en abanico al llegar, y el recorrido solo corre mientras se ve. */
+    new IntersectionObserver(([e]) => root.classList.toggle("is-live", e!.isIntersecting), { threshold: 0.2 }).observe(pin);
+    const enter = new IntersectionObserver(([e]) => { if (e!.isIntersecting) { root.classList.add("in"); enter.disconnect(); } }, { threshold: 0.35 });
+    enter.observe(pin);
+  }
+</script>

@@ -2,8 +2,8 @@ import { cal } from "../data/site";
 import { isDark } from "./theme";
 
 /* Integración de Cal.com (https://cal.com/docs/developing/guides/embeds).
-   El script de Cal se carga recién cuando hace falta: al acercarse al calendario
-   embebido o al tocar un botón [data-cal-open]. Las llamadas previas quedan en cola. */
+   El script de Cal se carga recién cuando hace falta: al tocar un botón
+   [data-cal-open]. Las llamadas previas quedan en cola. */
 
 type CalFn = (...args: unknown[]) => void;
 type CalGlobal = CalFn & { ns: Record<string, CalFn> };
@@ -49,20 +49,3 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   loadCal()("modal", { calLink: cal.link, config: { layout: "month_view" } });
 });
-
-/* Agenda embebida: oculta por defecto; se despliega (y recién ahí se carga Cal) con [data-cal-toggle]. */
-const toggle = document.querySelector<HTMLButtonElement>("[data-cal-toggle]");
-const panel = toggle && document.getElementById(toggle.getAttribute("aria-controls") ?? "");
-if (toggle && panel) {
-  let mounted = false;
-  toggle.addEventListener("click", () => {
-    const open = panel.hidden;
-    panel.hidden = !open;
-    toggle.setAttribute("aria-expanded", String(open));
-    if (open && !mounted) {
-      mounted = true;
-      loadCal()("inline", { elementOrSelector: "#cal-inline", calLink: cal.link, config: { layout: "month_view" } });
-    }
-    if (open) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  });
-}

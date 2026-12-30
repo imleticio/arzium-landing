@@ -1,0 +1,199 @@
+---
+import { calUrl, contact } from "../data/site";
+import { seal } from "../scripts/seal";
+import Roll from "./Roll.astro";
+
+/* Lo que pierde cada negocio por semana, con números que el visitante cambia por los suyos,
+   y cómo lo resolvemos. Los valores son de ejemplo y la página lo dice. */
+const kinds = [
+  {
+    name: "Consultorio", said: "un consultorio",
+    leaks: [
+      { n: 4, max: 20, unit: "turnos por semana", value: 25000, each: "cada turno", problem: "Turnos que no vienen y nadie ocupa.", fix: "Confirma, recuerda y vuelve a ofrecer el lugar." },
+      { n: 3, max: 20, unit: "cobros por semana", value: 15000, each: "cada cobro", problem: "Señas y cobros que quedan sin pedir.", fix: "La seña se pide sola, antes del turno." },
+      { n: 6, max: 40, unit: "horas por semana", value: 10000, each: "cada hora", problem: "Horas contestando mensajes y agendando.", fix: "Contesta y agenda al instante, también de noche." },
+    ],
+  },
+  {
+    name: "Comercio", said: "un comercio",
+    leaks: [
+      { n: 4, max: 20, unit: "ventas por semana", value: 40000, each: "cada venta", problem: "Ventas que se caen porque no hay stock.", fix: "Avisa qué reponer antes de que falte." },
+      { n: 2, max: 20, unit: "facturas por semana", value: 50000, each: "cada factura", problem: "Facturas vencidas que nadie reclama.", fix: "Cada vencimiento se reclama solo, a tiempo." },
+      { n: 6, max: 40, unit: "horas por semana", value: 10000, each: "cada hora", problem: "Horas pasando datos de un lado a otro.", fix: "Se carga una vez y aparece en todos lados." },
+    ],
+  },
+  {
+    name: "Servicio técnico", said: "un servicio técnico",
+    leaks: [
+      { n: 2, max: 20, unit: "presupuestos por semana", value: 80000, each: "cada trabajo", problem: "Presupuestos que nadie volvió a llamar.", fix: "Te recuerda a quién llamar y cuándo." },
+      { n: 1, max: 20, unit: "trabajos por semana", value: 60000, each: "cada trabajo", problem: "Trabajos terminados que no se facturan.", fix: "Cada trabajo cerrado pasa directo a facturarse." },
+      { n: 5, max: 40, unit: "horas por semana", value: 12000, each: "cada hora", problem: "Horas atendiendo “¿ya está lo mío?”.", fix: "El cliente ve el estado solo, sin llamarte." },
+    ],
+  },
+];
+const first = kinds[0]!;
+const monthly = (n: number, value: number) => Math.round((n * value * 52) / 12 / 1000) * 1000;
+const money = (v: number) => "$\u00a0" + v.toLocaleString("es-AR");
+const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
+---
+
+<section class="money" data-money data-cover data-kinds={JSON.stringify(kinds)} aria-labelledby="money-title">
+  <div class="money-pin">
+    <div class="money-total">
+      <h2 id="money-title">¿Cuánta plata <em>se te escapa?</em></h2>
+      <p class="money-figure" style={`--len:${money(total).length}`} data-total><Roll text={money(total)} /></p>
+      <div class="money-label">
+        <p><span>por mes, sin que nadie lo anote</span><span>por mes que salimos a recuperar</span></p>
+        <p><span data-year><Roll text={money(total * 12)} /></span> por año</p>
+      </div>
+    </div>
+
+    <fieldset class="money-kind">
+      <legend>Tengo un</legend>
+      <div class="money-seg">
+        {kinds.map((k, i) => (
+          <label><input type="radio" name="rubro" value={i} checked={i === 0} /><span>{k.name}</span></label>
+        ))}
+      </div>
+    </fieldset>
+
+    <ul class="money-leaks">
+      {first.leaks.map((l) => (
+        <li>
+          <p class="leak-sum" data-sum><Roll text={money(monthly(l.n, l.value))} /></p>
+          <div class="leak-say"><p data-problem>{l.problem}</p><p data-fix>{l.fix}</p></div>
+          <div class="leak-count">
+            <p><b data-n>{l.n}</b> <span data-unit>{l.unit}</span></p>
+            <label>$ <input type="text" inputmode="numeric" autocomplete="off" maxlength="9" value={l.value.toLocaleString("es-AR")} data-value /> <span data-each>{l.each}</span></label>
+          </div>
+          <input class="leak-range" type="range" min="0" max={l.max} value={l.n} style={`--p:${l.n / l.max}`} aria-label={l.unit} data-range />
+        </li>
+      ))}
+    </ul>
+
+    <div class="money-end">
+      <a href={calUrl} data-wa={seal(contact.phones[0].wa)} data-go>Quiero recuperarla <span aria-hidden="true">↗</span></a>
+      <p>Son números de ejemplo. Mové los controles y poné los tuyos.</p>
+      <p class="sr-only" aria-live="polite" data-live></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/contact";
+  import { roll } from "../scripts/roll";
+
+  type Leak = { n: number; max: number; unit: string; value: number; each: string; problem: string; fix: string };
+  const root = document.querySelector<HTMLElement>("[data-money]");
+  if (root) {
+    const kinds = JSON.parse(root.dataset.kinds!) as { said: string; leaks: Leak[] }[];
+    const $ = <T extends HTMLElement>(q: string, from: HTMLElement = root) => from.querySelector<T>(q)!;
+    const pin = $(".money-pin"), list = $(".money-leaks"), figure = $("[data-total]"), year = $("[data-year]"), live = $("[data-live]"), seg = $(".money-seg");
+    const go = $<HTMLAnchorElement>("[data-go]");
+    const rows = [...root.querySelectorAll<HTMLElement>(".money-leaks li")].map((el) => ({
+      el, range: $<HTMLInputElement>("[data-range]", el), value: $<HTMLInputElement>("[data-value]", el), n: $("[data-n]", el), sum: $("[data-sum]", el), last: 0,
+    }));
+    type Row = (typeof rows)[number];
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const money = (v: number) => "$\u00a0" + v.toLocaleString("es-AR");
+    const digits = (i: HTMLInputElement) => Number(i.value.replace(/\D/g, ""));
+    const monthly = (r: Row) => Math.round((r.range.valueAsNumber * digits(r.value) * 52) / 12 / 1000) * 1000;
+    const isOn = (r: Row) => still.matches || r.el.classList.contains("is-on");
+    const isWon = (r: Row) => still.matches || r.el.classList.contains("is-won");
+    const add = (list: Row[]) => list.reduce((sum, r) => sum + monthly(r), 0);
+    let kind = 0, target = -1, touched = false; // al tocar un control ya cuentan las tres
+
+    /* El total rueda hasta el valor nuevo y se pinta de violeta en la proporción ya resuelta. */
+    const paint = () => {
+      const full = add(rows), next = add(rows.filter(isOn));
+      figure.style.setProperty("--len", String(money(full).length));
+      figure.style.setProperty("--won", String(full ? add(rows.filter(isWon)) / full : 0));
+      go.dataset.say = `Hola, Arzium. Tengo ${kinds[kind]!.said} y calculo que se me escapan ${money(full)} por mes. ¿Lo vemos?`;
+      if (next === target) return;
+      const up = next > target;
+      target = next;
+      roll(figure, money(next), up, still.matches);
+      roll(year, money(next * 12), up, still.matches);
+    };
+
+    /* Primero aparece cada pérdida y suma; después, una por una, cómo se resuelve. */
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const pinned = root.offsetHeight > pin.offsetHeight + 10 && getComputedStyle(pin).position === "sticky";
+      const box = root.getBoundingClientRect();
+      const columns = rows[0]!.el.offsetTop === rows[2]!.el.offsetTop;
+      root.classList.toggle("is-seen", box.top < innerHeight * 0.8);
+      const p = -box.top / Math.max(1, root.offsetHeight - innerHeight);
+      rows.forEach((r, i) => {
+        const y = r.el.getBoundingClientRect().top / innerHeight;
+        const on = pinned ? box.top < innerHeight * (0.45 - i * 0.15) : y < 0.88 - i * 0.04;
+        const won = pinned ? p > 0.3 + i * 0.2 : (columns ? y < 0.72 - i * 0.06 : y < 0.56 + i * 0.07);
+        r.el.classList.toggle("is-on", on || touched);
+        r.el.classList.toggle("is-won", (on || touched) && won);
+      });
+      root.classList.toggle("is-won", rows.every(isWon));
+      paint();
+    };
+    const refresh = (r: Row) => {
+      r.n.textContent = r.range.value;
+      const unit = kinds[kind]!.leaks[rows.indexOf(r)]!.unit;
+      $("[data-unit]", r.el).textContent = r.range.value === "1" ? unit.replace("s ", " ") : unit; // 1 turno, 2 turnos
+      r.range.style.setProperty("--p", String(r.range.valueAsNumber / Number(r.range.max)));
+      const next = monthly(r);
+      roll(r.sum, money(next), next > r.last, still.matches);
+      r.last = next;
+    };
+    const tell = () => { live.textContent = `${money(add(rows))} por mes`; };
+
+    root.addEventListener("input", () => { if (!touched) { touched = true; if (!still.matches) update(); } });
+    for (const r of rows) {
+      r.range.addEventListener("input", () => { refresh(r); paint(); });
+      r.range.addEventListener("change", tell);
+      r.value.addEventListener("input", () => { refresh(r); paint(); });
+      r.value.addEventListener("blur", () => { r.value.value = digits(r.value).toLocaleString("es-AR"); tell(); });
+    }
+
+    /* La pastilla de vidrio se desliza hasta el rubro elegido. */
+    const pill = () => {
+      const label = $<HTMLInputElement>("[name=rubro]:checked").parentElement!;
+      seg.style.setProperty("--x", `${label.offsetLeft}px`);
+      seg.style.setProperty("--w", `${label.offsetWidth}px`);
+    };
+    new ResizeObserver(pill).observe(seg);
+
+    /* Al cambiar de rubro los textos pierden foco, cambian y vuelven nítidos. */
+    let swap = 0;
+    const load = () => {
+      kinds[kind]!.leaks.forEach((l, i) => {
+        const r = rows[i]!;
+        r.range.max = String(l.max);
+        r.range.value = String(l.n);
+        r.range.setAttribute("aria-label", l.unit);
+        r.value.value = l.value.toLocaleString("es-AR");
+        for (const k of ["problem", "fix", "each"] as const) $(`[data-${k}]`, r.el).textContent = l[k];
+        refresh(r);
+      });
+      paint();
+      list.classList.remove("is-swapping");
+    };
+    root.querySelectorAll<HTMLInputElement>("[name=rubro]").forEach((input) => input.addEventListener("change", () => {
+      kind = Number(input.value);
+      pill();
+      clearTimeout(swap);
+      if (still.matches) load();
+      else { list.classList.add("is-swapping"); swap = window.setTimeout(load, 260); }
+      window.setTimeout(tell, 400);
+    }));
+
+    /* El navegador puede recordar lo elegido al recargar. */
+    const kept = $<HTMLInputElement>("[name=rubro]:checked");
+    kind = Number(kept.value);
+    load();
+    if (!still.matches) {
+      update();
+      addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+      addEventListener("resize", update);
+    }
+  }
+</script>

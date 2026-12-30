@@ -1,0 +1,127 @@
+---
+import { Image } from "astro:assets";
+import mark from "../assets/numa-mark.png";
+import agenda from "../assets/work/numa-agenda.jpg";
+import pagos from "../assets/work/numa-pagos.jpg";
+import ficha from "../assets/work/numa-ficha.jpg";
+import plan from "../assets/work/numa-plan.jpg";
+import planVacio from "../assets/work/numa-plan-vacio.jpg";
+import asistente from "../assets/work/numa-asistente.jpg";
+import chat1 from "../assets/work/numa-chat1.png";
+import chat2 from "../assets/work/numa-chat2.png";
+import { projects } from "../data/site";
+
+const numa = projects.find((p) => p.name === "Numa")!;
+
+/* El recorrido de una paciente por todo el sistema. Pantallas reales de Numa con datos ficticios.
+   `status` es lo que dice la ficha de la paciente al pasar por cada pantalla. */
+const steps = [
+  { id: "agenda", verb: "Agenda", theme: "numa", text: "Sofía escribe por WhatsApp. Numa le ofrece los horarios libres y la anota.", img: agenda, alt: "Calendario de Numa con el turno de Sofía", status: "Jueves, 11:30" },
+  { id: "pagos", verb: "Cobra", theme: "celeste", text: "La seña entra por Mercado Pago y el turno se confirma solo.", img: pagos, alt: "Pagos del mes en Numa: lo cobrado y lo que falta", status: "Seña cobrada" },
+  { id: "ficha", verb: "Recuerda", theme: "violeta", text: "Mediciones, evolución y planes, juntos en una sola ficha.", img: ficha, alt: "Ficha de Sofía con la evolución de su peso", status: "Bajó 5,4 kg" },
+  { id: "plan", verb: "Propone", theme: "rosa", text: "La IA arma el borrador del plan. La profesional lo ajusta y decide.", img: plan, alt: "Plan de alimentación con el botón Generar propuesta con IA", status: "Su plan" },
+  { id: "asistente", verb: "Responde", theme: "naranja", text: "Le preguntás por turnos, pacientes o cobros y te contesta al momento.", img: asistente, alt: "El asistente responde: el jueves tenés 3 turnos", status: "Control, 11:30" },
+];
+
+/* Los ocho temas que se pueden elegir en Numa. Sus valores están en global.css. */
+const themes = [["numa", "Verde"], ["celeste", "Celeste"], ["azul", "Azul"], ["violeta", "Violeta"], ["orquidea", "Orquídea"], ["rosa", "Rosa"], ["naranja", "Naranja"], ["grafito", "Grafito"]];
+---
+
+<section class="numa" data-numa data-cover aria-labelledby="numa-title">
+  <div class="numa-pin">
+    <div class="numa-box" data-step="0" data-theme="numa">
+      <div class="numa-colors" role="group" aria-label="Elegí el color de Numa">
+        {themes.map(([id, name]) => <button type="button" data-theme={id} aria-label={name} aria-pressed={id === "numa" ? "true" : "false"}></button>)}
+      </div>
+      <div class="numa-copy">
+        <p class="numa-brand"><Image src={mark} alt="" width={56} height={56} /><b>Numa</b><span>Creado por Arzium</span></p>
+        <h2 id="numa-title">Un mensaje mueve <em>todo el consultorio.</em></h2>
+        <ol class="numa-steps">
+          {steps.map((s, i) => (
+            <li class:list={[i === 0 && "is-now"]} data-color={s.theme}>
+              <button type="button" aria-current={i === 0 ? "step" : undefined}>{s.verb}</button>
+              <div><p>{s.text}</p></div>
+            </li>
+          ))}
+        </ol>
+        <a href={numa.url} target="_blank" rel="noopener">Conocer Numa <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <div class="numa-stage">
+        {steps.map((s, i) => (
+          <div class:list={["shot", `shot-${s.id}`, i === 0 && "is-now"]}>
+            {s.id === "plan" && <Image class="blank" src={planVacio} alt="" widths={[800, 1200, 1500]} sizes="(width < 1000px) 100vw, 60vw" loading="lazy" />}
+            <Image src={s.img} alt={s.alt} widths={[800, 1200, s.img.width]} sizes="(width < 1000px) 150vw, 75vw" loading="lazy" />
+          </div>
+        ))}
+        <div class="chat-phone" aria-hidden="true">
+          <Image src={chat1} alt="" widths={[390, 585]} sizes="280px" loading="lazy" />
+          <Image src={chat2} alt="" widths={[390, 585]} sizes="280px" loading="lazy" />
+        </div>
+        <p class="ask" aria-hidden="true">¿Qué turnos tengo el jueves?</p>
+        <!-- La paciente viaja de pantalla en pantalla. -->
+        <p class="guest" aria-hidden="true">
+          <i>SR</i><b>Sofía Romero</b>
+          <span>{steps.map((s, i) => <small class:list={[i === 0 && "is-now"]}>{s.status}</small>)}</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-numa]");
+  if (root) {
+    const box = root.querySelector<HTMLElement>(".numa-box")!;
+    const items = [...root.querySelectorAll<HTMLElement>(".numa-steps li")];
+    const buttons = items.map((li) => li.querySelector("button")!);
+    const groups = [items, [...root.querySelectorAll<HTMLElement>(".shot")], [...root.querySelectorAll<HTMLElement>(".guest small")]];
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const colors = [...root.querySelectorAll<HTMLElement>(".numa-colors button")];
+    let step = 0, queued = false, picked = "";
+
+    /* Cada paso trae su color. Si alguien elige uno, queda ese hasta que lo suelte. */
+    const paint = () => {
+      const theme = picked || items[step]!.dataset.color!;
+      box.dataset.theme = theme;
+      colors.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.theme === theme)));
+    };
+    colors.forEach((c) => c.addEventListener("click", () => {
+      picked = picked === c.dataset.theme ? "" : c.dataset.theme!;
+      paint();
+    }));
+
+    const show = (n: number) => {
+      if (n === step) return;
+      step = n;
+      box.dataset.step = String(n);
+      for (const g of groups) g.forEach((el, i) => {
+        el.classList.toggle("is-now", i === n);
+        el.classList.toggle("is-prev", i === n - 1);
+        el.classList.toggle("is-past", i < n - 1);
+      });
+      paint();
+      buttons.forEach((b, i) => (i === n ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    };
+
+    /* La sección queda fija y el scroll pasa las pantallas. */
+    const travel = () => root.offsetHeight - innerHeight;
+    const update = () => {
+      queued = false;
+      if (still.matches) return;
+      const p = -root.getBoundingClientRect().top / travel();
+      show(Math.min(items.length - 1, Math.max(0, Math.floor(p * items.length))));
+    };
+    const enter = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) { box.classList.add("in"); enter.disconnect(); }
+    }, { rootMargin: "0px 0px -35% 0px" });
+    enter.observe(box);
+    addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+
+    buttons.forEach((b, i) => b.addEventListener("click", () => {
+      if (still.matches) return show(i);
+      scrollTo({ top: scrollY + root.getBoundingClientRect().top + ((i + 0.5) / items.length) * travel() });
+    }));
+  }
+</script>
