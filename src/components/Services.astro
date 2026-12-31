@@ -2,19 +2,21 @@
 import { Picture } from "astro:assets";
 import house from "../assets/demo/arquitectura.jpg";
 import gym from "../assets/demo/gimnasio.jpg";
-import iceCream from "../assets/demo/heladeria.jpg";
+import Yours from "./Yours.astro";
 import { calUrl, contact, services } from "../data/site";
 import { seal } from "../scripts/seal";
 
-/* Cada servicio se demuestra en su tarjeta. Los datos y negocios son de ejemplo. */
+/* Cada servicio se demuestra en su tarjeta, y los tres con el mismo negocio: el que escriban en Yours.astro
+   o, si no escriben nada, uno de ejemplo. */
+const sample = "Casa Luna";
 const [system, landing, training] = services as [(typeof services)[0], (typeof services)[0], (typeof services)[0]];
 const wa = seal(contact.phones[0].wa);
 
 /* Lo que hoy anda suelto y en qué se convierte. x, y y r: dónde y cómo cae cada cosa. */
 const loose = [
-  { kind: "chat", was: "Hola!! ya está lo mío?", x: -8, y: -36, r: 5, title: "Pedido de Sosa", now: "Listo para retirar" },
+  { kind: "chat", was: "Ya está lo mío?", x: -8, y: -36, r: 5, title: "Pedido de Sosa", now: "Listo para retirar" },
   { kind: "note", was: "llamar a Ruiz x presupuesto", x: 5, y: -52, r: -7, title: "Presupuesto de Ruiz", now: "Llamar hoy" },
-  { kind: "sheet", was: "stock_FINAL_v3.xlsx", x: -3, y: -6, r: -3, title: "Filtro de aceite", now: "Quedan 2, reponer" },
+  { kind: "sheet", was: "stock_FINAL_v3.xlsx", x: -3, y: -6, r: -3, title: "Bolsas chicas", now: "Quedan 2, reponer" },
   { kind: "bill", was: "Factura vencida", x: 9, y: -8, r: 6, title: "Factura de Torres", now: "Vence mañana" },
 ];
 
@@ -22,7 +24,6 @@ const loose = [
 const sites = [
   { id: "gym", tab: "Gimnasio", brand: "Fuerza", title: "Entrená en serio.", cta: "Probá una clase", photo: gym },
   { id: "casa", tab: "Arquitectura", brand: "Lindero", title: "Casas metidas en el cerro.", cta: "Ver obras", photo: house },
-  { id: "helado", tab: "Heladería", brand: "Copo", title: "Helado hasta en invierno.", cta: "Pedir ahora", photo: iceCream },
 ];
 
 const colors = [
@@ -34,10 +35,10 @@ const colors = [
 ---
 
 <section id="servicios" class="try" data-try aria-labelledby="services-title">
-  <h2 id="services-title">Servicios <em>que podés probar.</em></h2>
+  <Yours />
 
   <div class="try-grid">
-    <article class="try-card is-wide" data-card>
+    <article class="try-card is-wide" id="probar-sistemas" data-card>
       <div class="try-copy">
         <h3>{system.name}</h3>
         <p>{system.description}</p>
@@ -46,11 +47,12 @@ const colors = [
       </div>
       <div class="try-demo">
         <div class="mess is-tidy" data-mess>
-          <div class="mess-head"><b>Pendientes</b><span data-left aria-live="polite">{loose.length} por resolver</span></div>
+          <div class="mess-head"><i class="logo" data-logo aria-hidden="true">C</i><b data-business>{sample}</b><span data-left aria-live="polite">{loose.length} por resolver</span></div>
           <ul>
             {loose.map((l, i) => (
               <li style={`--i:${i};--x:${l.x};--y:${l.y}px;--r:${l.r}deg`}>
                 <span class:list={["was", `is-${l.kind}`]} aria-hidden="true">
+                  {l.kind === "chat" && <b>Hola <span data-business>{sample}</span>!</b>}
                   {l.kind === "sheet" ? <><b>{l.was}</b><i /><i /><i /><i /><i /><i /></> : l.was}
                   {l.kind === "bill" && <b>$ 184.000</b>}
                 </span>
@@ -69,7 +71,7 @@ const colors = [
       </div>
     </article>
 
-    <article class="try-card is-site" data-card>
+    <article class="try-card is-site" id="probar-landing" data-card>
       <div class="try-copy">
         <h3>{landing.name}</h3>
         <p>{landing.description}</p>
@@ -80,8 +82,10 @@ const colors = [
         <div class="sites" data-sites aria-hidden="true">
           {["is-desk", "is-phone"].map((frame) => (
             <div class:list={["frame", frame]}>
+              {frame === "is-desk" && <div class="url"><i class="logo" data-logo>C</i><span data-url>casaluna.com.ar</span></div>}
+              <div class="site site-own is-now" data-site="0"><b>Abierto hoy</b><p data-poster><span>Casa</span><span>Luna</span></p><small>Escribinos</small></div>
               {sites.map((s, i) => (
-                <div class:list={["site", `site-${s.id}`, i === 0 && "is-now"]} data-site={i}>
+                <div class:list={["site", `site-${s.id}`]} data-site={i + 1}>
                   <Picture src={s.photo} alt="" formats={["webp"]} widths={[480, 900, 1600]} sizes={frame === "is-desk" ? "(min-width: 1000px) 50vw, 90vw" : "(min-width: 1000px) 24vw, 50vw"} />
                   <b>{s.brand}</b><p>{s.title}</p><span>{s.cta}</span>
                 </div>
@@ -89,13 +93,14 @@ const colors = [
             </div>
           ))}
         </div>
-        <div class="try-seg" data-seg="sites" role="group" aria-label="Negocio de ejemplo">
-          {sites.map((s, i) => <button type="button" aria-pressed={i === 0 ? "true" : "false"}>{s.tab}</button>)}
+        <div class="try-seg" data-seg="sites" role="group" aria-label="Página de ejemplo">
+          <button type="button" aria-pressed="true">El tuyo</button>
+          {sites.map((s) => <button type="button" aria-pressed="false">{s.tab}</button>)}
         </div>
       </div>
     </article>
 
-    <article class="try-card is-learn" data-card>
+    <article class="try-card is-learn" id="probar-capacitaciones" data-card>
       <div class="try-copy">
         <h3>{training.name}</h3>
         <p>{training.description}</p>
@@ -106,7 +111,7 @@ const colors = [
         <div class="learn" data-learn style={`--c:${colors[0]!.css}`}>
           <p class="learn-out" data-out aria-hidden="true">Hola, mundo</p>
           <div class="learn-code">
-            <label><span>&lt;h1&gt;</span><input type="text" value="Hola, mundo" maxlength="26" autocomplete="off" spellcheck="false" aria-label="Escribí el título de tu página" data-in /><span>&lt;/h1&gt;</span></label>
+            <label><span>&lt;h1&gt;</span><input type="text" value="Hola, mundo" maxlength="28" autocomplete="off" spellcheck="false" aria-label="Escribí el título de tu página" data-in /><span>&lt;/h1&gt;</span></label>
             <div>
               <span>background: <b data-name>{colors[0]!.css}</b></span>
               <span class="learn-colors">{colors.map((c, i) => <button type="button" aria-label={c.name} aria-pressed={i === 0 ? "true" : "false"} data-paint={c.css} style={`--k:${c.css}`} />)}</span>
@@ -116,6 +121,11 @@ const colors = [
         <p class="learn-note">Escribí algo: ya estás programando.</p>
       </div>
     </article>
+
+    <div class="try-end" data-card>
+      <p data-end>Ahora imaginalo en tu negocio.</p>
+      <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Vi los ejemplos y quiero algo así para mi negocio.">Empecemos <span aria-hidden="true">↗</span></a>
+    </div>
   </div>
 </section>
 
@@ -166,7 +176,7 @@ const colors = [
       whileSeen(mess, () => { if (!sorted) wait = window.setTimeout(() => { sorted = true; tidy(1); }, 1500); }, () => clearTimeout(wait));
     }
 
-    /* Landing pages: mismo contenido, tres diseños que no se parecen. */
+    /* Landing pages: la del negocio y dos de otros rubros. */
     const sites = $("[data-sites]");
     let site = 0, turn = 0, chosen = still;
     const show = segment("sites", (i, byHand) => {
@@ -178,7 +188,7 @@ const colors = [
 
     /* Capacitaciones: la primera página de alguien que nunca programó. */
     const learn = $("[data-learn]"), input = $<HTMLInputElement>("[data-in]"), out = $("[data-out]");
-    const lines = ["Mi primera página", "Esto lo hice yo", "Hola, mundo"];
+    const lines = ["Casa Luna", "Abrimos a las 9", "Esto lo hice yo"];
     let typing = 0, mine = still;
     const write = () => { out.textContent = input.value || "\u00a0"; };
     const own = () => { mine = true; clearTimeout(typing); };
@@ -204,6 +214,44 @@ const colors = [
     };
     whileSeen(learn, () => { clearTimeout(typing); typing = window.setTimeout(type, 1600); }, () => clearTimeout(typing));
     write();
+
+    /* El negocio: su nombre, su inicial y su dominio en los tres ejemplos, en el cierre y en los mensajes. */
+    const asks = all("[data-say]").map((el) => ({ el, own: el.dataset.say! })), end = $("[data-end]"), endOwn = end.textContent!;
+    const sample = $("[data-business]").textContent!;
+    /* El cartel parte el nombre en renglones y elige el tamaño más grande que entra. */
+    const poster = (name: string) => {
+      const lines: string[] = [];
+      for (const w of name.split(/\s+/)) {
+        const prev = lines.at(-1);
+        if (prev && (prev.length + w.length < 9 || lines.length === 3)) lines[lines.length - 1] = `${prev} ${w}`; else lines.push(w);
+      }
+      const long = Math.max(...lines.map((l) => l.length), 4);
+      all("[data-poster]", sites).forEach((el) => {
+        el.replaceChildren(...lines.map((l) => Object.assign(document.createElement("span"), { textContent: l })));
+        const phone = !!el.closest(".is-phone");
+        el.style.fontSize = `${Math.min((phone ? 84 : 72) / (long * 0.6), (phone ? 96 : 35) / (lines.length * 0.9)).toFixed(1)}cqw`;
+      });
+    };
+    const brand = (typed: string) => {
+      const name = typed || sample, slug = name.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+      all("[data-business]").forEach((el) => { el.textContent = name; });
+      all("[data-logo]").forEach((el) => { el.textContent = [...name][0]!.toUpperCase(); });
+      $("[data-url]").textContent = `${slug || "tunegocio"}.com.ar`;
+      poster(name);
+      asks.forEach(({ el, own }) => { el.dataset.say = typed ? `${own} Mi negocio es ${typed}.` : own; });
+      end.textContent = typed ? `Todo esto puede ser de ${typed}.` : endOwn;
+    };
+    brand("");
+    document.addEventListener("business", (e) => {
+      const typed = (e as CustomEvent<string>).detail;
+      brand(typed);
+      show(0, !!typed);
+      if (mine) return;
+      clearTimeout(typing);
+      lines[0] = input.value = typed || sample;
+      line = 1; erase = true;
+      write();
+    });
 
     const enter = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); enter.unobserve(e.target); } }), { threshold: 0.12 });
     all("[data-card]").forEach((c) => enter.observe(c));
