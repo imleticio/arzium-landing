@@ -1,0 +1,81 @@
+---
+/* Lo que el título promete, demostrado: tareas de todos los días que una franja violeta deja resueltas.
+   La pantalla queda fija: primero se leen las cuatro, después cambian de a una y al final cambia el título. */
+const chores = [
+  { before: "Contestar lo mismo", after: "Se contesta", alone: "solo.", how: "Precios, horarios y turnos por WhatsApp, a cualquier hora." },
+  { before: "Pasar datos a mano", after: "Se cargan", alone: "solos.", how: "Lo que tu cliente completa ya queda en el sistema." },
+  { before: "Perseguir un pago", after: "Se cobra", alone: "solo.", how: "Sale el aviso con el link y el pago queda registrado." },
+  { before: "Buscar un papel", after: "Aparece", alone: "solo.", how: "Todo en un solo lugar, también desde el celular." },
+];
+---
+
+<section class="chores" data-chores data-cover="solo" aria-labelledby="chores-title">
+  <div class="chores-pin">
+    <h2 class="chore-title" id="chores-title" data-swap>
+      <span class="chore-before">Esto hoy lo hacés vos.</span>
+      <span class="chore-after">Ahora lo hace <b>tu sistema.</b></span>
+      <i aria-hidden="true"></i>
+    </h2>
+    <ul>
+      {chores.map((c) => (
+        <li data-swap>
+          <span class="chore-before">{c.before}</span>
+          <span class="chore-after">{c.after} <b>{c.alone}</b></span>
+          <i aria-hidden="true"></i>
+          <p><s aria-hidden="true">{c.before}</s> {c.how}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-chores]");
+  if (root && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const [title, ...list] = [...root.querySelectorAll<HTMLElement>("[data-swap]")];
+    /* Cada fila tiene su tramo del recorrido; el título va último. */
+    const rows = [...list, title!].map((el, i) => {
+      const [before, after, bar, how] = [...el.children] as HTMLElement[];
+      return { before: before!, after: after!, bar: bar!, how, from: 0.12 + i * 0.155, now: -1, goal: 0 };
+    });
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const inOut = (t: number) => t * t * (3 - 2 * t);
+
+    /* La franja entra por la izquierda, cubre la fila y sale por la derecha.
+       `head` es su borde de adelante y `tail` el de atrás, de 0 a 100. */
+    const draw = (row: (typeof rows)[number]) => {
+      const head = inOut(clamp(row.now / 0.6)) * 100, tail = inOut(clamp((row.now - 0.4) / 0.6)) * 100;
+      row.before.style.clipPath = `inset(-10% 0 -10% ${head.toFixed(2)}%)`;
+      row.after.style.clipPath = `inset(-10% ${(100 - tail).toFixed(2)}% -10% 0)`;
+      row.bar.style.clipPath = `inset(0 ${(100 - head).toFixed(2)}% 0 ${tail.toFixed(2)}%)`;
+      if (row.how) row.how.style.opacity = clamp((row.now - 0.7) / 0.3).toFixed(3);
+    };
+
+    let frame = 0, last = 0, idle = 0, near = false;
+    const read = () => {
+      const p = clamp(-root.getBoundingClientRect().top / (root.offsetHeight - innerHeight));
+      for (const row of rows) row.goal = clamp((p - row.from) / 0.17);
+    };
+    const tick = (time: number) => {
+      const dt = Math.min(0.05, (time - last) / 1000 || 0.016), rest = time - idle > 160;
+      last = time;
+      let moving = !rest;
+      for (const row of rows) {
+        /* Si se frena a mitad de una fila, la franja termina sola. */
+        const goal = rest ? Math.round(row.goal) : row.goal, before = row.now;
+        row.now = before < 0 ? goal : before + (goal - before) * (1 - Math.exp(-dt * 8));
+        if (Math.abs(goal - row.now) < 0.001) row.now = goal;
+        if (row.now !== before) { draw(row); moving = true; }
+      }
+      frame = moving ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => {
+      if (!near) return;
+      read(); idle = performance.now();
+      if (!frame) { last = idle; frame = requestAnimationFrame(tick); }
+    };
+    new IntersectionObserver(([e]) => { near = e!.isIntersecting; wake(); }, { rootMargin: "20%" }).observe(root);
+    addEventListener("scroll", wake, { passive: true });
+    addEventListener("resize", wake);
+  }
+</script>
