@@ -19,7 +19,7 @@ const say = (to: string) => `Hola, ${to}. Tengo ${first.name} y quiero ${first.w
     <h2 id="contact-title">Hablemos. <span>Completá la frase y mandala.</span></h2>
 
     <p class="talk-say">
-      <span>Tengo</span>
+      <span data-from hidden></span><span data-have>Tengo</span>
       <button type="button" class="slot" popovertarget="talk-kind" data-slot="kind"><span>{first.name}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg></button>
       <br /><span>y quiero</span><br />
       <button type="button" class="slot" popovertarget="talk-wish" data-slot="wish"><span>{first.wishes[0]}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg></button>
@@ -78,7 +78,12 @@ const say = (to: string) => `Hola, ${to}. Tengo ${first.name} y quiero ${first.w
       picked[s] = i;
       if (s === "kind") { picked.wish = 0; paint("wish"); }
       paint(s);
-      const rest = `Tengo ${options("kind")[picked.kind]} y quiero ${options("wish")[picked.wish]}.`;
+      write();
+    };
+    /* El mensaje dice lo mismo que la frase, incluido el nombre si lo escribieron en Servicios. */
+    let business = "";
+    const write = () => {
+      const rest = `${business ? `Soy de ${business}, tengo` : "Tengo"} ${options("kind")[picked.kind]} y quiero ${options("wish")[picked.wish]}.`;
       root.querySelectorAll<HTMLElement>("[data-say]").forEach((el) => { el.dataset.say = `Hola, ${el.dataset.to}. ${rest}`; });
     };
     const stop = () => { touched = true; clearTimeout(timer); };
@@ -128,6 +133,16 @@ const say = (to: string) => `Hola, ${to}. Tengo ${first.name} y quiero ${first.w
     let width = 0;
     new ResizeObserver(() => { if (sentence.clientWidth !== width) { width = sentence.clientWidth; reserve(); } }).observe(sentence);
     document.fonts.ready.then(reserve);
+
+    const from = sentence.querySelector<HTMLElement>("[data-from]")!, have = sentence.querySelector<HTMLElement>("[data-have]")!;
+    document.addEventListener("business", (e) => {
+      business = (e as CustomEvent<string>).detail;
+      from.hidden = !business;
+      from.textContent = `Soy de ${business},`;
+      have.textContent = business ? "tengo" : "Tengo";
+      write();
+      reserve();
+    });
 
     /* Si en la sección de la plata ya eligió su rubro, la frase arranca con ese. */
     document.querySelectorAll<HTMLInputElement>("[name=rubro]").forEach((r) => r.addEventListener("change", () => { stop(); choose("kind", Number(r.value)); }));
