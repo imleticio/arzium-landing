@@ -61,6 +61,8 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
 </section>
 
 <script>
+  /* Llega desde Capacitaciones: la página que se acaba de programar se achica hasta ser la primera capa de la torre y de ahí salen las herramientas.
+     Las dos secciones quedan superpuestas y quietas mientras eso pasa (`place`). */
   /* El scroll mueve todo de forma continua. Cada cambio de capa tiene un orden: se va lo anterior, baja la línea,
      la capa se enciende y de ella salen sus herramientas. */
   const root = document.querySelector<HTMLElement>("[data-layers]");
@@ -74,9 +76,11 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
     const tools = [...root.querySelectorAll<HTMLElement>(".tools li")].map((el) => ({
       el, label: el.querySelector("span")!, layer: Number(el.dataset.layer), k: Number(el.dataset.k), x: 0, y: 0, turn: 0, size: 1, dockX: 0, dockY: 0, half: 0,
     }));
+    const learn = document.querySelector<HTMLElement>("[data-learn]")!;
+    const inside = [...learn.children] as HTMLElement[], tail = document.querySelector<HTMLElement>("[data-tail]")!;
     const LAST = plates.length;
     const TILT = Math.sin((56 * Math.PI) / 180);
-    const CLOSED = 1.5, OPEN = 9;
+    const OPEN = 9;
 
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
     const span = (v: number, from: number, to: number) => clamp((v - from) / (to - from));
@@ -103,23 +107,113 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
       }
     };
 
+    /* Capacitaciones se queda fija con su borde de abajo a la vista, y esta sección se mete exactamente detrás. */
+    let lead = 1, hold = 16, card = { x: 0, w: 0, h: 0 };
+    const place = () => {
+      const screen = pin.offsetHeight, gap = parseFloat(getComputedStyle(tail.parentElement!).rowGap) || 0;
+      lead = screen * 1.35;
+      card = { x: 0, w: learn.offsetWidth, h: learn.offsetHeight };
+      card.x = learn.parentElement!.getBoundingClientRect().left + learn.offsetLeft - learn.parentElement!.offsetLeft - pin.getBoundingClientRect().left;
+      hold = Math.min(16, screen - card.h - 16);
+      learn.style.top = `${hold}px`;
+      tail.style.height = `${lead}px`;
+      root.style.setProperty("--lead", `${lead}px`);
+      const from = tail.getBoundingClientRect().top - gap - card.h - hold;
+      root.style.marginTop = `${(parseFloat(root.style.marginTop) || 0) + from - root.getBoundingClientRect().top}px`;
+    };
+
+    /* El título de la página, letra por letra: se borra lo que decía y se escribe lo que dice la primera capa. */
+    const said = learn.querySelector<HTMLElement>("[data-out]")!, head = plates[0]!.querySelector<HTMLElement>("b")!, slots = [...plates[0]!.querySelectorAll<HTMLElement>("span")];
+    const title = Object.assign(document.createElement("p"), { className: "learn-title" });
+    title.setAttribute("aria-hidden", "true"); title.hidden = true;
+    learn.append(title);
+    let from = { text: "", x: 0, y: 0, size: 1 }, held = false;
+    const grab = (on: boolean) => {
+      held = on;
+      document.dispatchEvent(new CustomEvent("learn-hold", { detail: on }));
+      if (on) {
+        /* Los renglones se copian como se ven: al borrar no se reacomodan. */
+        for (const p of ["transform", "clip-path"]) learn.style.removeProperty(p);
+        const box = learn.getBoundingClientRect(), node = said.firstChild as Text, range = document.createRange();
+        let text = "", last = -1, x = 0, y = 0;
+        [...node.data].reduce((at, letter) => {
+          range.setStart(node, at); range.setEnd(node, at + letter.length);
+          const r = range.getBoundingClientRect();
+          if (last < 0) { x = r.left - box.left; y = r.top - box.top; last = r.top; }
+          else if (r.width && r.top > last + r.height / 3) { text = `${text.trimEnd()}\n`; last = r.top; }
+          text += letter;
+          return at + letter.length;
+        }, 0);
+        const size = parseFloat(getComputedStyle(said).fontSize);
+        range.selectNodeContents(node);
+        const line = range.getClientRects()[0]!.height;
+        from = { text: text.trim(), x, y: y + (line - size * 0.92) / 2, size };
+        title.style.fontSize = `${size}px`;
+      }
+      title.hidden = !on;
+      said.style.opacity = on ? "0" : "";
+    };
+
+    /* `open` va de 0 (la página entera) a 1 (las herramientas sueltas alrededor del título).
+       La página se achica y se inclina hasta ser la primera capa de la torre, que se abre, suelta los logos y baja. */
+    let ox = 0, oy = 0;
+    const fold = (opening: number) => {
+      const away = open > 0, go = inOut(span(open, 0.02, 0.46)), tilt = inOut(span(open, 0.08, 0.46)), sheet = { w: 30 * em, h: 22 * em };
+      /* La torre cerrada queda en el centro; después espera abajo, fuera de la pantalla, y al abrirse sube a su lugar. */
+      const sink = inOut(span(open, 0.72, 0.98)), rise = out(span(opening, 0.08, 0.7));
+      const mx = pin.clientWidth / 2 - cx, my = height / 2 - cy;
+      ox = mx * (1 - rise); oy = (my + sink * (height / 2 + 15 * em)) * (1 - rise);
+      view.style.translate = `${ox.toFixed(1)}px ${oy.toFixed(1)}px`;
+      view.style.opacity = open >= 0.52 ? "1" : "0";
+      slots.forEach((el, i) => {
+        const pop = span(open, 0.52 + i * 0.012, 0.58 + i * 0.012);
+        el.style.opacity = open < 1 ? pop.toFixed(3) : "";
+        el.style.scale = pop < 1 ? mix(0.6, 1, out(pop)).toFixed(3) : "";
+      });
+
+      learn.parentElement!.classList.toggle("is-folding", away); // las pantallas de atrás siguen fijas: no tienen que asomar
+      if (away !== held) grab(away);
+      if (!away) { for (const p of ["transform", "clip-path", "background-color", "opacity", "transition"]) learn.style.removeProperty(p); inside.forEach((el) => { el.style.opacity = ""; }); return; }
+      /* En una pantalla angosta la página es alta y la capa no: se recorta en vez de aplastarse. */
+      const spare = narrow ? Math.max(0, card.h - (card.w * sheet.h) / sheet.w) : 0, tall = card.h - spare;
+      const sx = mix(1, sheet.w / card.w, go), sy = mix(1, sheet.h / tall, go);
+      const dx = (cx + mx - card.x - card.w / 2) * go, dy = (cy + my - hold - card.h / 2) * go;
+      learn.style.transition = "none";
+      learn.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotateX(${(56 * tilt).toFixed(2)}deg) rotateZ(${(-51 * tilt).toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+      learn.style.clipPath = `inset(${((spare / 2) * go).toFixed(1)}px 0 round ${(mix(24, 2 * em, go) / sx).toFixed(1)}px)`;
+      learn.style.backgroundColor = `color-mix(in oklab, #4b05f8 ${(inOut(span(open, 0.05, 0.4)) * 100).toFixed(1)}%, var(--c))`;
+      learn.style.opacity = open >= 0.52 ? "0" : "1"; // a esta altura las dos se ven igual: se cambia una por otra
+      const rest = 1 - span(open, 0.03, 0.18);
+      inside.forEach((el) => { if (el !== said) el.style.opacity = rest.toFixed(3); });
+
+      /* Dónde y de qué tamaño está el título de la capa, medido en la página sin achicar. */
+      const kx = card.w / sheet.w, ky = tall / sheet.h, big = parseFloat(getComputedStyle(head).fontSize), move = inOut(span(open, 0.06, 0.42));
+      const tx = head.offsetLeft * kx, ty = spare / 2 + (head.offsetTop + big * 0.04) * ky;
+      title.style.transform = `translate(${mix(from.x, tx, move).toFixed(1)}px, ${mix(from.y, ty, move).toFixed(1)}px) scale(${mix(1, (big * kx) / from.size, move).toFixed(4)}, ${mix(1, (big * ky) / from.size, move).toFixed(4)})`;
+      title.style.letterSpacing = `${mix(-0.065, -0.04, move).toFixed(4)}em`;
+      const goal = head.textContent!, typed = Math.round(goal.length * span(open, 0.25, 0.46));
+      const text = typed ? goal.slice(0, typed) : from.text.slice(0, Math.ceil(from.text.length * (1 - span(open, 0.05, 0.24))));
+      if (title.textContent !== text) title.textContent = text;
+    };
+
     /* `stage` va de 0 (apertura) a 4 (última capa). Descansa en cada entero y cambia entre uno y otro. */
-    let stage = -1, goal = 0, enter = 0, before = 0, frame = 0, idle = 0;
+    let stage = -1, goal = 0, open = 0, openGoal = 0, before = 0, frame = 0, idle = 0;
     const read = () => {
-      const top = root.getBoundingClientRect().top, pad = root.offsetHeight - pin.offsetHeight;
-      const u = clamp(-top / pad) * (LAST + 1);
-      enter = clamp(1 - top / innerHeight);
+      const ran = -root.getBoundingClientRect().top, pad = root.offsetHeight - pin.offsetHeight;
+      openGoal = clamp(ran / lead);
+      const u = clamp((ran - lead) / (pad - lead)) * (LAST + 1);
       goal = 0;
       for (let b = 1; b <= LAST; b++) { const half = b === 1 ? 0.4 : 0.32; goal += span(u, b - half, b + half); }
     };
 
     const draw = () => {
       const opening = span(stage, 0, 1);
-      const gap = mix(CLOSED, OPEN, inOut(span(opening, 0.4, 0.95)));
+      fold(opening);
+      const gap = mix(mix(0.02, 2.4, out(span(open, 0.62, 0.8))), OPEN, inOut(span(opening, 0.4, 0.95)));
       const plateY = (layer: number) => cy - (1.5 - layer) * gap * TILT * em;
 
       texts.forEach((el, i) => {
-        const gone = inOut(span(stage, i, i + 0.4)), here = i ? out(span(stage, i - 0.5, i - 0.05)) : 1;
+        const gone = inOut(span(stage, i, i + 0.4)), here = i ? out(span(stage, i - 0.5, i - 0.05)) : out(span(open, 0.8, 1));
         const show = here * (1 - gone);
         el.style.opacity = String(show);
         el.style.filter = show > 0.995 || show < 0.005 ? "none" : `blur(${((1 - show) * 14).toFixed(2)}px)`;
@@ -128,9 +222,6 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
         el.classList.toggle("is-now", show > 0.5);
       });
 
-      const rise = out(span(opening, 0.12, 0.7));
-      view.style.opacity = String(span(opening, 0.12, 0.5));
-      view.style.translate = `0 ${((1 - rise) * height * 0.16).toFixed(1)}px`;
       tower.style.setProperty("--gap", `${gap.toFixed(3)}em`);
       tower.style.setProperty("--spin", `${(-51 + stage * 3).toFixed(2)}deg`);
 
@@ -139,19 +230,19 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
       for (let b = 2; b <= LAST; b++) fall += inOut(span(stage, b - 0.85, b - 0.4));
       beam.style.setProperty("--fall", (fall / (LAST - 1)).toFixed(4));
       plates.forEach((el, i) => {
-        el.classList.toggle("is-on", stage >= i + 0.58 && stage < i + 1.12);
+        el.classList.toggle("is-on", stage >= (i ? i + 0.58 : 0) && stage < i + 1.12);
         el.classList.toggle("is-open", stage >= i + 1.12);
       });
 
       for (const t of tools) {
-        const n = t.layer + 1, homeY = plateY(t.layer);
+        const n = t.layer + 1, homeX = cx + ox, homeY = plateY(t.layer) + oy;
         const born = span(stage, n - 0.46 + t.k * 0.045, n - 0.2 + t.k * 0.045);
         const gone = inOut(span(stage, n + t.k * 0.025, n + 0.24 + t.k * 0.025));
         let x: number, y: number, scale: number, turn = 0, show: number, name = 0;
         if (born > 0) {
           /* Sale de su capa: primero baja a la altura de la fila y después corre a su lugar, sin pisar el texto. */
           const e = out(born);
-          x = narrow ? t.dockX : mix(cx, t.dockX, e);
+          x = narrow ? t.dockX : mix(homeX, t.dockX, e);
           y = narrow ? t.dockY + (1 - e) * 56 : mix(homeY, t.dockY, outFast(born));
           scale = mix(narrow ? 0.6 : 0.2, 1, e) * (1 - gone * 0.12);
           y += gone * 22;
@@ -159,14 +250,14 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
           show = span(born, 0, 0.3) * (1 - gone);
           name = span(born, 0.75, 1);
         } else {
-          /* Apertura: llegan desde afuera mientras la sección entra, y después se meten en la torre. */
-          const far = 1 + (1 - inOut(enter)) * 0.35, w = pin.clientWidth / 2, h = height / 2;
-          const late = ((t.layer * 5 + t.k * 3) % 7) * 0.012, go = inOut(span(opening, 0.04 + late, 0.46 + late));
+          /* Apertura: salen de la torre cerrada, flotan alrededor del título y después vuelve cada una a su capa. */
+          const w = pin.clientWidth / 2, h = height / 2;
+          const late = ((t.layer * 5 + t.k * 3) % 7) * 0.012, away = out(span(open, 0.64 + late, 0.92 + late)), go = inOut(span(opening, 0.04 + late, 0.46 + late));
           const bow = Math.sin(go * Math.PI) * em * 5 * (t.y < h ? 1 : -1);
-          x = mix(w + (t.x - w) * far, cx, go) + bow * 0.6;
-          y = mix(h + (t.y - h) * far, homeY, go) - bow * 0.4;
-          scale = mix(t.size, 0.16, go); turn = t.turn * (1 - go);
-          show = 1 - span(go, 0.72, 0.98);
+          x = mix(mix(w, t.x, away), homeX, go) + bow * 0.6;
+          y = mix(mix(h, t.y, away), homeY, go) - bow * 0.4;
+          scale = mix(mix(0.3, t.size, away), 0.16, go); turn = t.turn * (1 - go) * (2 - away);
+          show = span(away, 0, 0.3) * (1 - span(go, 0.72, 0.98));
         }
         t.el.style.transform = `translate3d(${(x - t.half).toFixed(1)}px, ${(y - t.half).toFixed(1)}px, 0) rotate(${turn.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
         t.el.style.opacity = show.toFixed(3);
@@ -179,19 +270,26 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
       const dt = Math.min(0.05, (now - before) / 1000 || 0.016);
       before = now;
       /* Si se deja de scrollear a mitad de un cambio, termina solo en la capa más cercana. */
-      const target = now - idle > 160 ? Math.round(goal) : goal;
+      const rest = now - idle > 160, target = rest ? Math.round(goal) : goal, opened = rest ? Math.round(openGoal) : openGoal;
+      open += (opened - open) * (1 - Math.exp(-dt * 7));
+      if (Math.abs(opened - open) < 0.0015) open = opened;
       stage += (target - stage) * (1 - Math.exp(-dt * 7));
       if (Math.abs(target - stage) < 0.0015) stage = target;
       draw();
-      frame = stage === target && now - idle > 200 ? 0 : requestAnimationFrame(tick);
+      frame = stage === target && open === opened && now - idle > 200 ? 0 : requestAnimationFrame(tick);
     };
     const wake = () => {
       read(); idle = performance.now();
       if (!frame) { before = idle; frame = requestAnimationFrame(tick); }
     };
-    const start = () => { measure(); read(); stage = Math.round(goal); draw(); };
+    const start = () => { measure(); place(); read(); stage = Math.round(goal); open = Math.round(openGoal); draw(); };
+    root.classList.add("from-learn");
+    learn.classList.add("is-held");
     start();
     new ResizeObserver(start).observe(pin);
+    new ResizeObserver(() => { if (learn.offsetHeight !== card.h) { place(); wake(); } }).observe(learn);
+    /* Con teclado, volver a Capacitaciones la despliega de nuevo. */
+    learn.addEventListener("focusin", () => { if (openGoal >= 0.5) scrollBy({ top: root.getBoundingClientRect().top, behavior: "instant" }); });
 
     let near = false;
     new IntersectionObserver(([e]) => { near = e!.isIntersecting; pin.classList.toggle("in", near); wake(); }).observe(pin);

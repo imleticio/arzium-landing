@@ -2,34 +2,49 @@
 import { Picture } from "astro:assets";
 import house from "../assets/demo/arquitectura.jpg";
 import gym from "../assets/demo/gimnasio.jpg";
+import grill from "../assets/demo/restaurante.jpg";
 import Yours from "./Yours.astro";
 import { calUrl, contact, services } from "../data/site";
 import { seal } from "../scripts/seal";
 
-/* Cada servicio se demuestra en su tarjeta, y los tres con el mismo negocio: el que escriban en Yours.astro
+/* Cada servicio ocupa una pantalla entera y se demuestra ahí mismo, los tres con el mismo negocio: el que escriban en Yours.astro
    o, si no escriben nada, uno de ejemplo. */
 const sample = "Casa Luna";
 const [system, landing, training] = services as [(typeof services)[0], (typeof services)[0], (typeof services)[0]];
-const wa = seal(contact.phones[0].wa);
+const wa = seal(contact.wa);
 
 /* Lo que hoy anda suelto y en qué se convierte. x, y y r: dónde y cómo cae cada cosa. */
 const loose = [
-  { kind: "chat", was: "Ya está lo mío?", x: -8, y: -36, r: 5, title: "Pedido de Sosa", now: "Listo para retirar" },
-  { kind: "note", was: "llamar a Ruiz x presupuesto", x: 5, y: -52, r: -7, title: "Presupuesto de Ruiz", now: "Llamar hoy" },
-  { kind: "sheet", was: "stock_FINAL_v3.xlsx", x: -3, y: -6, r: -3, title: "Bolsas chicas", now: "Quedan 2, reponer" },
-  { kind: "bill", was: "Factura vencida", x: 9, y: -8, r: 6, title: "Factura de Torres", now: "Vence mañana" },
+  { kind: "chat", was: "Ya está lo mío?", x: 0, y: -50, r: 5, title: "Pedido de Sosa", now: "Listo para retirar" },
+  { kind: "note", was: "llamar a Ruiz x presupuesto", x: 4, y: -96, r: -8, title: "Presupuesto de Ruiz", now: "Llamar hoy" },
+  { kind: "sheet", was: "stock_FINAL_v3.xlsx", x: 0, y: 26, r: -4, title: "Bolsas chicas", now: "Quedan 2, reponer" },
+  { kind: "bill", was: "Factura vencida", x: -14, y: -34, r: 6, title: "Factura de Torres", now: "Vence mañana" },
 ];
 
-/* Fotos de Unsplash (uso libre, sin atribución obligatoria). */
+/* La landing del negocio en tres rubros, siempre con su nombre. La computadora muestra la portada y el celular, otra parte del sitio.
+   Fotos de Unsplash (uso libre, sin atribución obligatoria). */
 const sites = [
-  { id: "gym", tab: "Gimnasio", brand: "Fuerza", title: "Entrená en serio.", cta: "Probá una clase", photo: gym },
-  { id: "casa", tab: "Arquitectura", brand: "Lindero", title: "Casas metidas en el cerro.", cta: "Ver obras", photo: house },
+  {
+    id: "resto", tab: "Restaurante", photo: grill, nav: ["Carta", "El lugar"],
+    title: "Al fuego, sin apuro.", cta: "Reservar mesa", note: "Hoy, de 20 a 00 h",
+    page: "La carta", rows: [["Vacío a la leña", "$ 24.000"], ["Provoleta", "$ 9.500"], ["Papas rotas", "$ 7.800"], ["Flan casero", "$ 6.200"]],
+  },
+  {
+    id: "gym", tab: "Gimnasio", photo: gym, nav: ["Clases", "Planes"],
+    title: "Entrená en serio.", cta: "Probá una clase", note: "La primera es gratis",
+    page: "Clases de hoy", rows: [["Fuerza", "18:00"], ["Boxeo", "19:00"], ["Funcional", "20:00"], ["Movilidad", "21:00"]],
+  },
+  {
+    id: "casa", tab: "Arquitectura", photo: house, nav: ["Obras", "Estudio"],
+    title: "Casas metidas en el cerro.", cta: "Ver obras", note: "Proyecto y dirección de obra",
+    page: "Casa del cerro", rows: [["Superficie", "320 m²"], ["Dormitorios", "4"], ["Año", "2024"]],
+  },
 ];
 
 const colors = [
   { css: "royalblue", name: "Azul" },
   { css: "crimson", name: "Rojo" },
-  { css: "seagreen", name: "Verde" },
+  { css: "green", name: "Verde" },
   { css: "rebeccapurple", name: "Violeta" },
 ];
 ---
@@ -38,9 +53,10 @@ const colors = [
   <Yours />
 
   <div class="try-grid">
-    <article class="try-card is-wide" id="probar-sistemas" data-card>
+    <div class="try-first" data-first>
+    <article class="try-card is-system in" id="probar-sistemas">
       <div class="try-copy">
-        <h3>{system.name}</h3>
+        <h3><span>{system.name}</span></h3>
         <p>{system.description}</p>
         <ul>{system.bullets.map((b) => <li>{b}</li>)}</ul>
         <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Quiero un sistema para mi negocio.">Quiero un sistema <span aria-hidden="true">↗</span></a>
@@ -70,46 +86,53 @@ const colors = [
         </div>
       </div>
     </article>
+    </div>
 
-    <article class="try-card is-site" id="probar-landing" data-card>
+    <article class="try-card is-site" id="probar-landing" data-card data-look="0">
       <div class="try-copy">
-        <h3>{landing.name}</h3>
+        <h3><span>{landing.name}</span></h3>
+        <div class="try-text">
         <p>{landing.description}</p>
         <ul>{landing.bullets.map((b) => <li>{b}</li>)}</ul>
         <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Quiero una landing page para mi negocio.">Quiero una página <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
       <div class="try-demo">
         <div class="sites" data-sites aria-hidden="true">
           {["is-desk", "is-phone"].map((frame) => (
             <div class:list={["frame", frame]}>
               {frame === "is-desk" && <div class="url"><i class="logo" data-logo>C</i><span data-url>casaluna.com.ar</span></div>}
-              <div class="site site-own is-now" data-site="0"><b>Abierto hoy</b><p data-poster><span>Casa</span><span>Luna</span></p><small>Escribinos</small></div>
               {sites.map((s, i) => (
-                <div class:list={["site", `site-${s.id}`]} data-site={i + 1}>
+                <div class:list={["site", `site-${s.id}`, i === 0 && "is-now"]} data-site={i}>
                   <Picture src={s.photo} alt="" formats={["webp"]} widths={[480, 900, 1600]} sizes={frame === "is-desk" ? "(min-width: 1000px) 50vw, 90vw" : "(min-width: 1000px) 24vw, 50vw"} />
-                  <b>{s.brand}</b><p>{s.title}</p><span>{s.cta}</span>
+                  <div class="site-nav-demo"><b data-business>{sample}</b>{frame === "is-desk" && s.nav.map((n) => <span>{n}</span>)}</div>
+                  {frame === "is-desk"
+                    ? <><p>{s.title}</p><div class="site-act"><span>{s.cta}</span><small>{s.note}</small></div></>
+                    : <><p>{s.page}</p><ul>{s.rows.map(([a, b]) => <li><span>{a}</span><b>{b}</b></li>)}</ul><div class="site-act"><span>{s.cta}</span></div></>}
                 </div>
               ))}
             </div>
           ))}
         </div>
         <div class="try-seg" data-seg="sites" role="group" aria-label="Página de ejemplo">
-          <button type="button" aria-pressed="true">El tuyo</button>
-          {sites.map((s) => <button type="button" aria-pressed="false">{s.tab}</button>)}
+          {sites.map((s, i) => <button type="button" aria-pressed={i === 0 ? "true" : "false"}>{s.tab}</button>)}
         </div>
       </div>
     </article>
 
-    <article class="try-card is-learn" id="probar-capacitaciones" data-card>
-      <div class="try-copy">
-        <h3>{training.name}</h3>
+    <article class="try-card is-learn" id="probar-capacitaciones" data-card data-learn style={`--c:${colors[0]!.css}`}>
+      <div class="learn-top">
+        <h3><span>{training.name}</span></h3>
         <p>{training.description}</p>
-        <ul>{training.bullets.map((b) => <li>{b}</li>)}</ul>
-        <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Quiero una capacitación.">Quiero aprender <span aria-hidden="true">↗</span></a>
       </div>
-      <div class="try-demo">
-        <div class="learn" data-learn style={`--c:${colors[0]!.css}`}>
-          <p class="learn-out" data-out aria-hidden="true">Hola, mundo</p>
+      <p class="learn-out" data-out aria-hidden="true">Hola, mundo</p>
+      <div class="learn-foot">
+        <div class="try-copy">
+          <ul>{training.bullets.map((b) => <li>{b}</li>)}</ul>
+          <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Quiero una capacitación.">Quiero aprender <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="learn-edit">
+          <p>Escribí algo: ya estás programando.</p>
           <div class="learn-code">
             <label><span>&lt;h1&gt;</span><input type="text" value="Hola, mundo" maxlength="28" autocomplete="off" spellcheck="false" aria-label="Escribí el título de tu página" data-in /><span>&lt;/h1&gt;</span></label>
             <div>
@@ -118,14 +141,10 @@ const colors = [
             </div>
           </div>
         </div>
-        <p class="learn-note">Escribí algo: ya estás programando.</p>
       </div>
     </article>
-
-    <div class="try-end" data-card>
-      <p data-end>Ahora imaginalo en tu negocio.</p>
-      <a href={calUrl} data-wa={wa} data-say="Hola, Arzium. Vi los ejemplos y quiero algo así para mi negocio.">Empecemos <span aria-hidden="true">↗</span></a>
-    </div>
+    <!-- Lo que Capacitaciones se queda quieta mientras Stack.astro la convierte en la primera capa de la torre. -->
+    <div class="learn-tail" data-tail></div>
   </div>
 </section>
 
@@ -173,79 +192,83 @@ const colors = [
     }));
     if (!still) {
       tidy(0);
-      whileSeen(mess, () => { if (!sorted) wait = window.setTimeout(() => { sorted = true; tidy(1); }, 1500); }, () => clearTimeout(wait));
+      /* Espera a que Yours.astro lo destape: si no, se ordenaría sin que nadie lo vea. */
+      let seen = false, open = false;
+      const run = () => { clearTimeout(wait); if (seen && open && !sorted) wait = window.setTimeout(() => { sorted = true; tidy(1); }, 2600); };
+      document.addEventListener("services-open", (e) => { open = (e as CustomEvent<boolean>).detail; run(); });
+      whileSeen(mess, () => { seen = true; run(); }, () => { seen = false; run(); });
     }
 
-    /* Landing pages: la del negocio y dos de otros rubros. */
+    /* Landing pages: la del negocio, en tres rubros. */
     const sites = $("[data-sites]");
     let site = 0, turn = 0, chosen = still;
     const show = segment("sites", (i, byHand) => {
       if (byHand) { chosen = true; clearInterval(turn); }
       site = i;
+      sites.closest<HTMLElement>("[data-look]")!.dataset.look = String(i); // la pantalla entera toma los colores de la marca
       all("[data-site]", sites).forEach((el) => el.classList.toggle("is-now", Number(el.dataset.site) === i));
     });
     whileSeen(sites, () => { clearInterval(turn); if (!chosen) turn = window.setInterval(() => show((site + 1) % 3), 3200); }, () => clearInterval(turn));
 
+    /* Un texto que ocupa la pantalla: cuántas letras entran a lo ancho (--n), en uno o dos renglones. */
+    const letters = (text: string) => String(Math.max(6, ...text.split(/\s+/).map((w) => w.length), text.length > 13 ? text.length * 0.62 : text.length));
+
     /* Capacitaciones: la primera página de alguien que nunca programó. */
     const learn = $("[data-learn]"), input = $<HTMLInputElement>("[data-in]"), out = $("[data-out]");
     const lines = ["Casa Luna", "Abrimos a las 9", "Esto lo hice yo"];
-    let typing = 0, mine = still;
-    const write = () => { out.textContent = input.value || "\u00a0"; };
+    let typing = 0, mine = still, held = false;
+    const paints = all("[data-paint]", learn);
+    const write = () => {
+      const text = input.value.trim();
+      out.textContent = text || "\u00a0";
+      out.style.setProperty("--n", letters(text));
+    };
+    const paint = (i: number) => {
+      const css = paints[i]!.dataset.paint!;
+      press(paints, i);
+      learn.style.setProperty("--c", css);
+      $("[data-name]").textContent = css;
+    };
     const own = () => { mine = true; clearTimeout(typing); };
     input.addEventListener("focus", own);
     input.addEventListener("input", write);
-    all("[data-paint]", learn).forEach((b, i, list) => b.addEventListener("click", () => {
-      own();
-      press(list, i);
-      learn.style.setProperty("--c", b.dataset.paint!);
-      $("[data-name]").textContent = b.dataset.paint!;
-    }));
+    paints.forEach((b, i) => b.addEventListener("click", () => { own(); paint(i); }));
     let line = 0, erase = true;
     const type = () => {
       const goal = lines[line];
-      if (mine || !goal) return;
+      if (mine || held || !goal) return;
       const now = input.value;
       if (erase && now) input.value = now.slice(0, -1);
-      else { erase = false; input.value = goal.slice(0, now.length + 1); }
+      else { if (erase) paint(line % paints.length); erase = false; input.value = goal.slice(0, now.length + 1); }
       write();
       const full = !erase && input.value === goal;
       if (full) { line++; erase = true; }
       typing = window.setTimeout(type, full ? 2200 : erase ? 32 : 75);
     };
+    /* Mientras Stack.astro se lleva la página, el título lo escribe él. */
+    document.addEventListener("learn-hold", (e) => {
+      held = (e as CustomEvent<boolean>).detail;
+      clearTimeout(typing);
+      if (!held) typing = window.setTimeout(type, 1600);
+    });
     whileSeen(learn, () => { clearTimeout(typing); typing = window.setTimeout(type, 1600); }, () => clearTimeout(typing));
     write();
 
-    /* El negocio: su nombre, su inicial y su dominio en los tres ejemplos, en el cierre y en los mensajes. */
-    const asks = all("[data-say]").map((el) => ({ el, own: el.dataset.say! })), end = $("[data-end]"), endOwn = end.textContent!;
+    /* El negocio: su nombre, su inicial y su dominio en los tres ejemplos y en los mensajes. */
+    const asks = all("[data-say]").map((el) => ({ el, own: el.dataset.say! }));
     const sample = $("[data-business]").textContent!;
-    /* El cartel parte el nombre en renglones y elige el tamaño más grande que entra. */
-    const poster = (name: string) => {
-      const lines: string[] = [];
-      for (const w of name.split(/\s+/)) {
-        const prev = lines.at(-1);
-        if (prev && (prev.length + w.length < 9 || lines.length === 3)) lines[lines.length - 1] = `${prev} ${w}`; else lines.push(w);
-      }
-      const long = Math.max(...lines.map((l) => l.length), 4);
-      all("[data-poster]", sites).forEach((el) => {
-        el.replaceChildren(...lines.map((l) => Object.assign(document.createElement("span"), { textContent: l })));
-        const phone = !!el.closest(".is-phone");
-        el.style.fontSize = `${Math.min((phone ? 84 : 72) / (long * 0.6), (phone ? 96 : 35) / (lines.length * 0.9)).toFixed(1)}cqw`;
-      });
-    };
     const brand = (typed: string) => {
       const name = typed || sample, slug = name.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
       all("[data-business]").forEach((el) => { el.textContent = name; });
       all("[data-logo]").forEach((el) => { el.textContent = [...name][0]!.toUpperCase(); });
       $("[data-url]").textContent = `${slug || "tunegocio"}.com.ar`;
-      poster(name);
       asks.forEach(({ el, own }) => { el.dataset.say = typed ? `${own} Mi negocio es ${typed}.` : own; });
-      end.textContent = typed ? `Todo esto puede ser de ${typed}.` : endOwn;
     };
     brand("");
     document.addEventListener("business", (e) => {
       const typed = (e as CustomEvent<string>).detail;
       brand(typed);
-      show(0, !!typed);
+      show(0);
       if (mine) return;
       clearTimeout(typing);
       lines[0] = input.value = typed || sample;
@@ -255,5 +278,36 @@ const colors = [
 
     const enter = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); enter.unobserve(e.target); } }), { threshold: 0.12 });
     all("[data-card]").forEach((c) => enter.observe(c));
+
+    /* Las pantallas se apilan: la que llega tapa a la anterior, que retrocede y se apaga. */
+    const stack = all("[data-card]"), stacked = matchMedia("(width >= 1000px) and (height >= 700px)");
+    if (!still) {
+      let queued = 0;
+      const settle = () => {
+        queued = 0;
+        const tops = stack.map((c) => c.getBoundingClientRect().top);
+        stack.slice(0, -1).forEach((c, i) => {
+          const back = stacked.matches ? Math.min(1, Math.max(0, 1 - tops[i + 1]! / innerHeight)) : 0;
+          c.style.setProperty("--back", back.toFixed(3));
+        });
+      };
+      const queue = () => { queued ||= requestAnimationFrame(settle); };
+      new IntersectionObserver(([e]) => {
+        removeEventListener("scroll", queue);
+        if (e!.isIntersecting) { addEventListener("scroll", queue, { passive: true }); queue(); }
+      }).observe($(".try-grid"));
+      addEventListener("resize", queue);
+      /* Con teclado, una pantalla tapada vuelve al frente. */
+      stack.forEach((c, i) => c.addEventListener("focusin", () => {
+        const next = stack[i + 1];
+        if (!next || !stacked.matches) return;
+        /* Más de un paso: la que tapa puede estar fija, y recién se mueve cuando se suelta. */
+        for (let step = 0; step < 4; step++) {
+          const over = innerHeight - next.getBoundingClientRect().top;
+          if (over < 1) break;
+          scrollBy({ top: -over, behavior: "instant" });
+        }
+      }));
+    }
   }
 </script>

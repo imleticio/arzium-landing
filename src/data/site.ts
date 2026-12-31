@@ -7,9 +7,13 @@ const shots = (name: string) => ({ desktop: pick(`${name}-d`), phone: pick(`${na
 
 export const contact = {
   email: "arzium.dev@gmail.com",
+  /** A quién le llegan los botones de WhatsApp sueltos (Servicios, Night, Veylo): Leonel. */
+  wa: "5493875043021",
+  /** Los que se pueden elegir en Contacto, en orden. */
   phones: [
-    { name: "Leonel", label: "387 504-3021", wa: "5493875043021" },
     { name: "Joel", label: "387 845-4460", wa: "5493878454460" },
+    { name: "Leonel", label: "387 504-3021", wa: "5493875043021" },
+    { name: "David", label: "387 583-7400", wa: "5493875837400" },
   ],
 } as const;
 
@@ -37,8 +41,13 @@ export const team: Person[] = [
     linkedin: "https://linkedin.com/in/mauricio-martinez-7a96b7254",
     does: "Aplicaciones nativas y herramientas para trabajar con IA.",
   },
-  // Faltan sus datos: qué hace, GitHub, LinkedIn y portafolio.
-  { name: "David", portfolio: "", github: "", linkedin: "", does: "" },
+  {
+    name: "David",
+    portfolio: "",
+    github: "https://github.com/davidelcastillo",
+    linkedin: "https://www.linkedin.com/in/davidelcastillo/",
+    does: "Sistemas de gestión y pantallas que se actualizan en vivo.",
+  },
 ];
 
 /** Agenda de Cal.com: `link` es lo que va después de cal.com/ (usuario/evento). */
