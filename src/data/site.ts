@@ -13,30 +13,32 @@ export const contact = {
   ],
 } as const;
 
-/** Quiénes somos. "Ver portafolio" lleva a `portfolio`; mientras esté vacío, a GitHub. */
-export const team = [
+export interface Person {
+  name: string;
+  does: string;
+  portfolio: string;
+  github: string;
+  linkedin: string;
+}
+
+/** Quiénes somos. "Ver portafolio" lleva a `portfolio`; mientras esté vacío, a GitHub. Lo que esté vacío no se muestra. */
+export const team: Person[] = [
   {
     name: "Joel",
     portfolio: "",
     github: "https://github.com/senkuch4n",
     linkedin: "https://www.linkedin.com/in/joel-serrudo-463731234/",
-    does: "Hace sistemas web completos e inteligencia artificial que corre en tu propia computadora.",
-    made: [
-      { name: "Asistente de Audiencia", what: "Escucha una audiencia y responde sobre lo que se dijo", url: "https://senkuch4n.github.io/asistente-audiencia/" },
-      { name: "Polentita Music", what: "Música sin conexión para iPhone", url: "https://senkuch4n.github.io/Polentita-Music-iOS/" },
-    ],
+    does: "Sistemas web completos e IA que corre en tu propia computadora.",
   },
   {
     name: "Leonel",
     portfolio: "",
     github: "https://github.com/imleticio",
     linkedin: "https://linkedin.com/in/mauricio-martinez-7a96b7254",
-    does: "Hace aplicaciones nativas y herramientas para trabajar con inteligencia artificial.",
-    made: [
-      { name: "Talo", what: "Un escritorio para coordinar asistentes de IA", url: "https://github.com/imleticio/Talo" },
-      { name: "Keyzy", what: "Práctica de teclado, nativa para Mac", url: "https://github.com/imleticio/Keyzy" },
-    ],
+    does: "Aplicaciones nativas y herramientas para trabajar con IA.",
   },
+  // Faltan sus datos: qué hace, GitHub, LinkedIn y portafolio.
+  { name: "David", portfolio: "", github: "", linkedin: "", does: "" },
 ];
 
 /** Agenda de Cal.com: `link` es lo que va después de cal.com/ (usuario/evento). */

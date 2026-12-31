@@ -9,15 +9,15 @@ const kinds = [
   {
     name: "Consultorio", said: "un consultorio",
     leaks: [
-      { n: 4, max: 20, unit: "turnos por semana", value: 25000, each: "cada turno", problem: "Turnos que no vienen y nadie ocupa.", fix: "Confirma, recuerda y vuelve a ofrecer el lugar." },
+      { n: 4, max: 20, unit: "turnos por semana", value: 25000, each: "cada turno", problem: "Turnos que no vienen y nadie ocupa.", fix: "El sistema avisa y vuelve a ofrecer el lugar." },
       { n: 3, max: 20, unit: "cobros por semana", value: 15000, each: "cada cobro", problem: "Señas y cobros que quedan sin pedir.", fix: "La seña se pide sola, antes del turno." },
-      { n: 6, max: 40, unit: "horas por semana", value: 10000, each: "cada hora", problem: "Horas contestando mensajes y agendando.", fix: "Contesta y agenda al instante, también de noche." },
+      { n: 6, max: 40, unit: "horas por semana", value: 10000, each: "cada hora", problem: "Horas contestando mensajes y agendando.", fix: "El sistema contesta y agenda, también de noche." },
     ],
   },
   {
     name: "Comercio", said: "un comercio",
     leaks: [
-      { n: 4, max: 20, unit: "ventas por semana", value: 40000, each: "cada venta", problem: "Ventas que se caen porque no hay stock.", fix: "Avisa qué reponer antes de que falte." },
+      { n: 4, max: 20, unit: "ventas por semana", value: 40000, each: "cada venta", problem: "Ventas que se caen porque no hay stock.", fix: "El sistema avisa qué reponer antes de que falte." },
       { n: 2, max: 20, unit: "facturas por semana", value: 50000, each: "cada factura", problem: "Facturas vencidas que nadie reclama.", fix: "Cada vencimiento se reclama solo, a tiempo." },
       { n: 6, max: 40, unit: "horas por semana", value: 10000, each: "cada hora", problem: "Horas pasando datos de un lado a otro.", fix: "Se carga una vez y aparece en todos lados." },
     ],
@@ -25,7 +25,7 @@ const kinds = [
   {
     name: "Servicio técnico", said: "un servicio técnico",
     leaks: [
-      { n: 2, max: 20, unit: "presupuestos por semana", value: 80000, each: "cada trabajo", problem: "Presupuestos que nadie volvió a llamar.", fix: "Te recuerda a quién llamar y cuándo." },
+      { n: 2, max: 20, unit: "presupuestos por semana", value: 80000, each: "cada trabajo", problem: "Presupuestos que nadie volvió a llamar.", fix: "El sistema te dice a quién llamar y cuándo." },
       { n: 1, max: 20, unit: "trabajos por semana", value: 60000, each: "cada trabajo", problem: "Trabajos terminados que no se facturan.", fix: "Cada trabajo cerrado pasa directo a facturarse." },
       { n: 5, max: 40, unit: "horas por semana", value: 12000, each: "cada hora", problem: "Horas atendiendo “¿ya está lo mío?”.", fix: "El cliente ve el estado solo, sin llamarte." },
     ],
@@ -34,16 +34,21 @@ const kinds = [
 const first = kinds[0]!;
 const monthly = (n: number, value: number) => Math.round((n * value * 52) / 12 / 1000) * 1000;
 const money = (v: number) => "$\u00a0" + v.toLocaleString("es-AR");
+const upper = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
 ---
 
 <section class="money" data-money data-cover data-kinds={JSON.stringify(kinds)} aria-labelledby="money-title">
   <div class="money-pin">
     <div class="money-total">
-      <h2 id="money-title">¿Cuánta plata <em>se te escapa?</em></h2>
-      <p class="money-figure" style={`--len:${money(total).length}`} data-total><Roll text={money(total)} /></p>
+      <h2 id="money-title"><span class="when-lost"><span data-who>{upper(first.said)}</span> puede <em>perder esto</em></span> <span class="when-back">Con un sistema podés <em>recuperar hasta</em></span></h2>
+      <div class="money-sum">
+        <p class="money-figure" style={`--len:${money(total).length}`} data-total><Roll text={money(total)} /></p>
+        <p class="money-tag" data-tag>Ejemplo</p>
+      </div>
+      <div class="money-bar" aria-hidden="true">{first.leaks.map((l) => <i style={`--part:${monthly(l.n, l.value)}`} data-part />)}</div>
       <div class="money-label">
-        <p><span>por mes, sin que nadie lo anote</span><span>por mes que salimos a recuperar</span></p>
+        <p><span class="when-lost">por mes, sumando las tres de abajo</span><span class="when-back">por mes, de los <b data-full>{money(total)}</b> que se pierden</span></p>
         <p><span data-year><Roll text={money(total * 12)} /></span> por año</p>
       </div>
     </div>
@@ -55,16 +60,18 @@ const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
           <label><input type="radio" name="rubro" value={i} checked={i === 0} /><span>{k.name}</span></label>
         ))}
       </div>
+      <p class="money-hint">Mové los controles y poné tus números.</p>
     </fieldset>
 
     <ul class="money-leaks">
       {first.leaks.map((l) => (
         <li>
-          <p class="leak-sum" data-sum><Roll text={money(monthly(l.n, l.value))} /></p>
+          <p class="leak-sum"><span class="leak-tag"><span class="when-lost">Perdés</span><span class="when-back">Recuperás</span></span> <span data-sum><Roll text={money(monthly(l.n, l.value))} /></span> <span>por mes</span></p>
           <div class="leak-say"><p data-problem>{l.problem}</p><p data-fix>{l.fix}</p></div>
           <div class="leak-count">
             <p><b data-n>{l.n}</b> <span data-unit>{l.unit}</span></p>
-            <label>$ <input type="text" inputmode="numeric" autocomplete="off" maxlength="9" value={l.value.toLocaleString("es-AR")} data-value /> <span data-each>{l.each}</span></label>
+            <label><span aria-hidden="true">×</span> $ <input type="text" inputmode="numeric" autocomplete="off" maxlength="9" value={l.value.toLocaleString("es-AR")} aria-label={`Valor de ${l.each}`} data-value /></label>
+            <p>= <span data-week>{money(l.n * l.value)}</span> por semana</p>
           </div>
           <input class="leak-range" type="range" min="0" max={l.max} value={l.n} style={`--p:${l.n / l.max}`} aria-label={l.unit} data-range />
         </li>
@@ -73,7 +80,6 @@ const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
 
     <div class="money-end">
       <a href={calUrl} data-wa={seal(contact.phones[0].wa)} data-go>Quiero recuperarla <span aria-hidden="true">↗</span></a>
-      <p>Son números de ejemplo. Mové los controles y poné los tuyos.</p>
       <p class="sr-only" aria-live="polite" data-live></p>
     </div>
   </div>
@@ -89,6 +95,7 @@ const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
     const kinds = JSON.parse(root.dataset.kinds!) as { said: string; leaks: Leak[] }[];
     const $ = <T extends HTMLElement>(q: string, from: HTMLElement = root) => from.querySelector<T>(q)!;
     const pin = $(".money-pin"), list = $(".money-leaks"), figure = $("[data-total]"), year = $("[data-year]"), live = $("[data-live]"), seg = $(".money-seg");
+    const full = $("[data-full]"), parts = [...root.querySelectorAll<HTMLElement>("[data-part]")];
     const go = $<HTMLAnchorElement>("[data-go]");
     const rows = [...root.querySelectorAll<HTMLElement>(".money-leaks li")].map((el) => ({
       el, range: $<HTMLInputElement>("[data-range]", el), value: $<HTMLInputElement>("[data-value]", el), n: $("[data-n]", el), sum: $("[data-sum]", el), last: 0,
@@ -96,19 +103,29 @@ const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
     type Row = (typeof rows)[number];
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     const money = (v: number) => "$\u00a0" + v.toLocaleString("es-AR");
+    const upper = (t: string) => t[0]!.toUpperCase() + t.slice(1);
     const digits = (i: HTMLInputElement) => Number(i.value.replace(/\D/g, ""));
     const monthly = (r: Row) => Math.round((r.range.valueAsNumber * digits(r.value) * 52) / 12 / 1000) * 1000;
     const isOn = (r: Row) => still.matches || r.el.classList.contains("is-on");
-    const isWon = (r: Row) => still.matches || r.el.classList.contains("is-won");
+    const isWon = (r: Row) => !still.matches && r.el.classList.contains("is-won");
     const add = (list: Row[]) => list.reduce((sum, r) => sum + monthly(r), 0);
     let kind = 0, target = -1, touched = false; // al tocar un control ya cuentan las tres
+    let stacked = false; // una debajo de otra no se ven juntas: el total cuenta las tres desde el principio
 
-    /* El total rueda hasta el valor nuevo y se pinta de violeta en la proporción ya resuelta. */
+    /* Dos momentos: primero suma lo que se pierde; con la primera solución, pasa a sumar lo que se recupera. */
+    const counts = (r: Row) => stacked || isOn(r);
     const paint = () => {
-      const full = add(rows), next = add(rows.filter(isOn));
-      figure.style.setProperty("--len", String(money(full).length));
-      figure.style.setProperty("--won", String(full ? add(rows.filter(isWon)) / full : 0));
-      go.dataset.say = `Hola, Arzium. Tengo ${kinds[kind]!.said} y calculo que se me escapan ${money(full)} por mes. ¿Lo vemos?`;
+      const lost = add(rows), won = rows.filter(isWon), back = won.length > 0;
+      const next = add(back ? won : rows.filter(counts));
+      root.classList.toggle("is-back", back);
+      figure.style.setProperty("--len", String(money(lost).length));
+      full.textContent = money(lost);
+      rows.forEach((r, i) => {
+        parts[i]!.style.setProperty("--part", String(monthly(r)));
+        parts[i]!.classList.toggle("is-on", counts(r));
+        parts[i]!.classList.toggle("is-won", isWon(r));
+      });
+      go.dataset.say = `Hola, Arzium. Tengo ${kinds[kind]!.said} y calculo que se me escapan ${money(lost)} por mes. ¿Lo vemos?`;
       if (next === target) return;
       const up = next > target;
       target = next;
@@ -123,19 +140,20 @@ const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
       const pinned = root.offsetHeight > pin.offsetHeight + 10 && getComputedStyle(pin).position === "sticky";
       const box = root.getBoundingClientRect();
       const columns = rows[0]!.el.offsetTop === rows[2]!.el.offsetTop;
+      stacked = !columns;
       root.classList.toggle("is-seen", box.top < innerHeight * 0.8);
       const p = -box.top / Math.max(1, root.offsetHeight - innerHeight);
       rows.forEach((r, i) => {
         const y = r.el.getBoundingClientRect().top / innerHeight;
         const on = pinned ? box.top < innerHeight * (0.45 - i * 0.15) : y < 0.88 - i * 0.04;
-        const won = pinned ? p > 0.3 + i * 0.2 : (columns ? y < 0.72 - i * 0.06 : y < 0.56 + i * 0.07);
+        const won = pinned ? p > 0.32 + i * 0.2 : (columns ? y < 0.72 - i * 0.06 : y < 0.56 + i * 0.07);
         r.el.classList.toggle("is-on", on || touched);
         r.el.classList.toggle("is-won", (on || touched) && won);
       });
-      root.classList.toggle("is-won", rows.every(isWon));
       paint();
     };
     const refresh = (r: Row) => {
+      $("[data-week]", r.el).textContent = money(r.range.valueAsNumber * digits(r.value));
       r.n.textContent = r.range.value;
       const unit = kinds[kind]!.leaks[rows.indexOf(r)]!.unit;
       $("[data-unit]", r.el).textContent = r.range.value === "1" ? unit.replace("s ", " ") : unit; // 1 turno, 2 turnos
@@ -146,6 +164,9 @@ const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
     };
     const tell = () => { live.textContent = `${money(add(rows))} por mes`; };
 
+    /* Mientras nadie los toque son números de ejemplo, y se dice al lado del total. */
+    const tag = $("[data-tag]");
+    list.addEventListener("input", () => { tag.textContent = "Tus números"; });
     root.addEventListener("input", () => { if (!touched) { touched = true; if (!still.matches) update(); } });
     for (const r of rows) {
       r.range.addEventListener("input", () => { refresh(r); paint(); });
@@ -171,9 +192,12 @@ const total = first.leaks.reduce((sum, l) => sum + monthly(l.n, l.value), 0);
         r.range.value = String(l.n);
         r.range.setAttribute("aria-label", l.unit);
         r.value.value = l.value.toLocaleString("es-AR");
-        for (const k of ["problem", "fix", "each"] as const) $(`[data-${k}]`, r.el).textContent = l[k];
+        r.value.setAttribute("aria-label", `Valor de ${l.each}`);
+        for (const k of ["problem", "fix"] as const) $(`[data-${k}]`, r.el).textContent = l[k];
         refresh(r);
       });
+      $("[data-who]").textContent = upper(kinds[kind]!.said);
+      tag.textContent = "Ejemplo";
       paint();
       list.classList.remove("is-swapping");
     };
