@@ -27,12 +27,6 @@ const steps = [
 const themes = [["numa", "Verde"], ["celeste", "Celeste"], ["azul", "Azul"], ["violeta", "Violeta"], ["orquidea", "Orquídea"], ["rosa", "Rosa"], ["naranja", "Naranja"], ["grafito", "Grafito"]];
 ---
 
-<header class="meet reveal">
-  <Image src={mark} alt="" width={160} height={160} />
-  <h2>Te presentamos Numa. <em>El sistema que creamos para consultorios de nutrición.</em></h2>
-  <p>Contesta el WhatsApp, agenda los turnos, cobra las señas y guarda cada ficha. Así trabaja.</p>
-</header>
-
 <section class="numa" data-numa data-cover="solo" aria-labelledby="numa-title">
   <div class="numa-pin">
     <div class="numa-box" data-step="0" data-theme="numa">
@@ -115,7 +109,9 @@ const themes = [["numa", "Verde"], ["celeste", "Celeste"], ["azul", "Azul"], ["v
     const update = () => {
       queued = false;
       if (still.matches) return;
-      const p = -root.getBoundingClientRect().top / travel();
+      const top = root.getBoundingClientRect().top, p = -top / travel();
+      /* Sube más chico y llega a su tamaño justo cuando queda fijo. */
+      box.style.scale = String(1 - 0.14 * Math.min(1, Math.max(0, top / innerHeight)));
       show(Math.min(items.length - 1, Math.max(0, Math.floor(p * items.length))));
     };
     const enter = new IntersectionObserver(([e]) => {
