@@ -1,0 +1,160 @@
+---
+import { Image } from "astro:assets";
+import mark from "../assets/numa-mark.png";
+import { calUrl, contact } from "../data/site";
+import { seal } from "../scripts/seal";
+
+/* Un cliente que escribe de noche y se pierde; después, la misma noche con un sistema que contesta.
+   La cuenta el scroll. Termina presentando a Numa, que sigue en Live.astro. */
+---
+
+<section class="night" data-night data-cover="solo" aria-labelledby="night-title">
+  <div class="night-pin">
+    <p class="msg msg-ask"><span>Hola! Tenés turno para mañana?</span> <time>21:40</time></p>
+    <p class="night-wait" data-wait>Sin responder</p>
+    <p class="msg msg-lost"><span>Ya conseguí en otro lado, gracias!</span> <time>09:12</time></p>
+    <p class="night-clock" aria-hidden="true" data-clock><span>21</span><i>:</i><span>40</span></p>
+    <h2 class="night-say" id="night-title"><span>Perdiste un cliente.</span> <span>Y estabas durmiendo.</span></h2>
+    <p class="night-back" aria-hidden="true">Volvamos a las 21:40.</p>
+    <div class="night-now">
+      <h3>Ahora contesta tu sistema.</h3>
+      <p>De noche, los domingos y con el local lleno.</p>
+      <a href={calUrl} data-wa={seal(contact.phones[0].wa)} data-say="Hola, Arzium. Quiero que un sistema conteste los mensajes de mi negocio.">Quiero que conteste solo <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="msg msg-reply"><span>Sí! Mañana 11:30, te lo reservo?</span> <time>21:40</time></p>
+    <div class="night-aura" aria-hidden="true"><i class="flare"></i><i class="curtain"></i><i class="curtain"></i><i class="dawn"></i></div>
+    <div class="night-meet">
+      <Image src={mark} alt="" width={160} height={160} loading="eager" />
+      <h2>Te presentamos Numa. <em>El sistema que creamos para consultorios de nutrición.</em></h2>
+      <p>Contesta el WhatsApp, agenda los turnos, cobra las señas y guarda cada ficha. Así trabaja.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/contact";
+
+  const root = document.querySelector<HTMLElement>("[data-night]");
+  if (root && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const $ = (q: string) => root.querySelector<HTMLElement>(q)!;
+    const pin = $(".night-pin"), ask = $(".msg-ask"), wait = $("[data-wait]"), lost = $(".msg-lost"), reply = $(".msg-reply");
+    const clock = $("[data-clock]"), hour = clock.firstElementChild!, minute = clock.lastElementChild!, back = $(".night-back"), now = $(".night-now"), meet = $(".night-meet"), aura = $(".night-aura"), flare = $(".flare"), dawn = $(".dawn"), curtains = [...root.querySelectorAll<HTMLElement>(".curtain")], says = [...root.querySelectorAll<HTMLElement>(".night-say span")];
+
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const span = (v: number, from: number, to: number) => clamp((v - from) / (to - from));
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    const inOut = (t: number) => t * t * (3 - 2 * t);
+    const out = (t: number) => 1 - (1 - t) ** 3;
+    const two = (n: number) => String(n).padStart(2, "0");
+
+    /* Escenas: 0 llega el mensaje, 1 se pierde, 2 la frase, 3 rebobina y contesta, 4 la respuesta es la pantalla, 5 Numa.
+       Cada par dice en qué parte del recorrido se alcanza cada escena; entre pares iguales, descansa. */
+    const path = [[0, 0], [0.03, 0], [0.27, 1], [0.335, 1], [0.4, 2], [0.48, 2], [0.607, 3], [0.65, 3], [0.733, 4], [0.81, 4], [0.92, 5], [1, 5]] as const;
+    const START = 21 * 60 + 40, HOURS = 11 * 60 + 32; // de 21:40 a 09:12
+
+    let box = { t: 0, r: 0, b: 0, l: 0 }, edge = 16, side = 16, dot = { t: 0, r: 0, b: 0, l: 0, w: 0 };
+    const measure = () => {
+      const css = getComputedStyle(pin);
+      edge = parseFloat(css.getPropertyValue("--edge")); side = parseFloat(css.paddingLeft);
+      const logo = meet.firstElementChild as HTMLElement, w = logo.offsetWidth * 0.7, x = logo.offsetLeft + logo.offsetWidth / 2, y = logo.offsetTop + logo.offsetHeight / 2;
+      dot = { t: y - w / 2, b: pin.offsetHeight - y - w / 2, l: x - w / 2, r: pin.clientWidth - x - w / 2, w };
+      flare.style.left = `${x}px`; flare.style.top = `${y}px`;
+      box = { t: reply.offsetTop, l: reply.offsetLeft, r: pin.clientWidth - reply.offsetLeft - reply.offsetWidth, b: pin.offsetHeight - reply.offsetTop - reply.offsetHeight };
+    };
+
+    /* Todo entra y sale enfocándose. `from` es de dónde viene, en píxeles. */
+    const show = (el: HTMLElement, v: number, y = 0, scale = 1, dim = 1) => {
+      el.style.opacity = (v * dim).toFixed(3);
+      el.style.filter = v > 0.995 || v < 0.005 ? "none" : `blur(${((1 - v) * 14).toFixed(2)}px)`;
+      el.style.transform = `translateY(${y.toFixed(1)}px) scale(${scale.toFixed(4)})`;
+      el.style.visibility = v < 0.005 ? "hidden" : "visible";
+    };
+
+    let scene = -1, goal = 0, enter = 0, before = 0, frame = 0, idle = 0;
+    const read = () => {
+      const top = root.getBoundingClientRect().top, p = clamp(-top / (root.offsetHeight - pin.offsetHeight));
+      enter = clamp(1 - top / innerHeight);
+      const i = Math.max(1, path.findIndex(([at]) => at >= p));
+      goal = mix(path[i - 1]![1], path[i]![1], span(p, path[i - 1]![0], path[i]![0]));
+    };
+
+    const draw = () => {
+      /* Las horas pasan con el scroll y al rebobinar vuelven más rápido. */
+      const run = scene < 2 ? span(scene, 0.02, 0.8) : 1 - inOut(span(scene, 2.3, 2.78));
+      const passed = Math.round(run * HOURS), at = (START + passed) % 1440;
+      hour.textContent = two(Math.floor(at / 60)); minute.textContent = two(at % 60);
+      wait.textContent = passed < 5 ? "Sin responder" : passed < 60 ? `Sin responder hace ${passed} min` : `Sin responder hace ${Math.floor(passed / 60)} h`;
+      /* Vuelve a oscurecer detrás del violeta, para el amanecer de Numa. */
+      const night = scene < 3.7 ? inOut(span(run, 0, 0.6)) : 1;
+      pin.style.setProperty("--night", (night * 100).toFixed(1) + "%");
+      pin.style.setProperty("--lamp", (span(night, 0.42, 0.52) * 100).toFixed(1) + "%"); // el texto cambia de golpe, así nunca se pierde en el gris
+
+      const leave = span(scene, 1.12, 1.4), again = span(scene, 2.12, 2.4), covered = span(scene, 3.1, 3.4);
+      const hero = scene < 2 ? inOut(span(enter, 0.45, 0.9)) * (1 - leave) : again * (1 - covered);
+      show(clock, hero, (1 - hero) * (scene < 1 ? 60 : -20));
+
+      const heard = scene < 2 ? out(span(enter, 0.72, 0.98)) * (1 - leave) : span(scene, 2.45, 2.75) * (1 - covered);
+      show(ask, heard, (1 - heard) * 30, mix(0.86, 1, heard), scene < 2 ? mix(1, 0.42, inOut(span(run, 0.05, 0.8))) : 1);
+      show(wait, scene < 2 ? span(scene, 0.03, 0.1) * (1 - leave) : 0);
+
+      const gone = out(span(scene, 0.84, 0.97));
+      show(lost, scene < 2 ? gone * (1 - leave) : 0, (1 - gone) * 40, mix(0.8, 1, gone));
+
+      says.forEach((el, i) => {
+        const v = out(span(scene, 1.38 + i * 0.26, 1.68 + i * 0.26)) * (1 - span(scene, 2.02, 2.2));
+        show(el, v, scene < 2 ? (1 - v) * 40 : (v - 1) * 40);
+      });
+      const hint = span(scene, 2.2, 2.32) * (1 - span(scene, 2.4, 2.5));
+      show(back, hint);
+
+      /* La respuesta: primero es una burbuja y después crece hasta ser la pantalla. */
+      const sent = out(span(scene, 2.84, 2.98)), grow = inOut(span(scene, 3.06, 3.62));
+      show(reply, sent * (1 - span(scene, 3.06, 3.26)), (1 - sent) * 40, mix(0.8, 1, sent));
+      now.style.visibility = grow > 0 && scene < 4.8 ? "visible" : "hidden";
+      const shut = inOut(span(scene, 4.1, 4.56)), inset = (k: "t" | "r" | "b" | "l", full: number) => mix(mix(box[k], full, grow), dot[k], shut).toFixed(1) + "px";
+      now.style.clipPath = `inset(${inset("t", edge)} ${inset("r", side)} ${inset("b", edge)} ${inset("l", side)} round ${mix(24, Math.max(24, dot.w / 2), shut).toFixed(1)}px)`;
+      now.style.opacity = (1 - span(scene, 4.56, 4.74)).toFixed(3);
+      ([...now.children] as HTMLElement[]).forEach((el, i) => {
+        const v = out(span(scene, 3.45 + i * 0.12, 3.74 + i * 0.12)) * (1 - span(scene, 4.04, 4.28));
+        show(el, v, (1 - v) * (scene < 4 ? 40 : -40));
+      });
+
+      /* Numa: el violeta se achica hasta ser su logo, estalla en su verde y amanece. */
+      const burst = out(span(scene, 4.48, 4.84)), rise = out(span(scene, 4.54, 4.98));
+      aura.style.visibility = burst > 0 ? "visible" : "hidden";
+      flare.style.opacity = (Math.min(1, burst * 4) * mix(1, 0.34, span(scene, 4.62, 4.95))).toFixed(3);
+      flare.style.transform = `translate(-50%, -50%) scale(${mix(0.05, 1, burst).toFixed(4)})`;
+      dawn.style.opacity = rise.toFixed(3);
+      dawn.style.transform = `translate(-50%, ${((1 - rise) * 30).toFixed(2)}svh)`;
+      curtains.forEach((el) => { el.style.opacity = rise.toFixed(3); });
+      meet.style.visibility = scene > 4.4 ? "visible" : "hidden";
+      ([...meet.children] as HTMLElement[]).forEach((el, i) => {
+        const v = out(span(scene, 4.5 + i * 0.13, 4.76 + i * 0.12));
+        show(el, v, i ? (1 - v) * 40 : 0, i ? 1 : mix(0.5, 1, v));
+      });
+    };
+
+    const tick = (time: number) => {
+      const dt = Math.min(0.05, (time - before) / 1000 || 0.016), rest = time - idle > 160;
+      before = time;
+      /* Si se frena a mitad de un cambio, termina solo. El paso de las horas sí puede quedar por la mitad. */
+      const target = rest && goal > 0.8 ? Math.round(goal) : goal;
+      scene += (target - scene) * (1 - Math.exp(-dt * 7));
+      if (Math.abs(target - scene) < 0.0015) scene = target;
+      draw();
+      frame = scene === target && time - idle > 200 ? 0 : requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      read(); idle = performance.now();
+      if (!frame) { before = idle; frame = requestAnimationFrame(tick); }
+    };
+    const start = () => { measure(); read(); scene = goal > 0.8 ? Math.round(goal) : goal; draw(); };
+    start();
+    new ResizeObserver(start).observe(pin);
+    document.fonts.ready.then(start);
+
+    let near = false;
+    new IntersectionObserver(([e]) => { near = e!.isIntersecting; wake(); }, { rootMargin: "20%" }).observe(root);
+    addEventListener("scroll", () => { if (near) wake(); }, { passive: true });
+  }
+</script>

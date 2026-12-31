@@ -1,7 +1,0 @@
----
-/* Número que rueda como en iOS (ver scripts/roll.ts). El lector de pantalla lee el texto entero. */
-const { text } = Astro.props as { text: string };
-const chars = [...text];
----
-
-<span class="sr-only">{text}</span><span class="roll" style={`--count:${chars.length}`} aria-hidden="true">{chars.map((c, i) => <span style={`--i:${i}`} data-c={c}><i>{c}</i></span>)}</span>
