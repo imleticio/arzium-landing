@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { team } from "../data/site";
 
 interface Props {
   title?: string;
@@ -16,6 +17,28 @@ const share = {
   title: "Arzium",
   description: "Software a medida: sistemas, landing pages y capacitaciones.",
   image: new URL("/og.png", Astro.site).href,
+};
+
+/* Lo que Google lee del negocio. Sin teléfonos ni email: en la página van sellados (scripts/seal.ts). */
+const url = Astro.site!.href;
+const business = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${url}#arzium`,
+      name: "Arzium",
+      url,
+      logo: new URL("/favicon-192.png", url).href,
+      image: share.image,
+      description,
+      address: { "@type": "PostalAddress", addressLocality: "Salta", addressRegion: "Salta", addressCountry: "AR" },
+      areaServed: { "@type": "Country", name: "Argentina" },
+      member: team.map((p) => ({ "@type": "Person", name: p.name, sameAs: [p.github, p.linkedin].filter(Boolean) })),
+      makesOffer: ["Sistemas a medida", "Landing pages", "Capacitaciones"].map((name) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name } })),
+    },
+    { "@type": "WebSite", "@id": `${url}#web`, name: "Arzium", url, inLanguage: "es-AR", publisher: { "@id": `${url}#arzium` } },
+  ],
 };
 ---
 
@@ -43,6 +66,7 @@ const share = {
     <meta name="twitter:description" content={share.description} />
     <meta name="twitter:image" content={share.image} />
     <meta name="theme-color" content="#f2f1ee" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(business)} />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
