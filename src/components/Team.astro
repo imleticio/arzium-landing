@@ -25,9 +25,8 @@ const people = team.map((p) => {
           </a>
         ) : <span class="person-name">{p.name}</span>}
       </h3>
-      {(p.does || p.links.length > 0) && (
+      {p.links.length > 0 && (
         <div class="person-info">
-          {p.does && <p>{p.does}</p>}
           <ul>
             {p.links.map((l) => (
               <li>

@@ -19,7 +19,6 @@ export const contact = {
 
 export interface Person {
   name: string;
-  does: string;
   portfolio: string;
   github: string;
   linkedin: string;
@@ -32,21 +31,18 @@ export const team: Person[] = [
     portfolio: "",
     github: "https://github.com/senkuch4n",
     linkedin: "https://www.linkedin.com/in/joel-serrudo-463731234/",
-    does: "Sistemas web completos e IA que corre en tu propia computadora.",
   },
   {
     name: "Leonel",
     portfolio: "",
     github: "https://github.com/imleticio",
     linkedin: "https://linkedin.com/in/mauricio-martinez-7a96b7254",
-    does: "Aplicaciones nativas y herramientas para trabajar con IA.",
   },
   {
     name: "David",
     portfolio: "",
     github: "https://github.com/davidelcastillo",
     linkedin: "https://www.linkedin.com/in/davidelcastillo/",
-    does: "Sistemas de gestión y pantallas que se actualizan en vivo.",
   },
 ];
 
