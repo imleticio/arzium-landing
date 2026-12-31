@@ -236,38 +236,43 @@
   .money { padding-top: clamp(80px, 12vw, 180px); }
   .money { overflow-x: clip; }
   .money-pin { display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 4svh, 48px); padding: 0 var(--gutter); }
-  .money h2 { font-size: clamp(min(28px, 7.4vw), 3vw, 48px); line-height: 1.05; font-weight: 700; letter-spacing: -.045em; }
-  .money h2 em { @apply font-serif text-[1.08em] font-normal tracking-[-0.02em]; }
-  /* Entra siempre en el ancho: --len es la cantidad de caracteres del total. --won, la parte resuelta (0 a 1). */
+  .money h2 { font-size: clamp(min(25px, 5.5vw), 3vw, 48px); line-height: 1.05; font-weight: 700; letter-spacing: -.045em; }
+  /* Naranja es lo que se pierde, violeta lo que se recupera, en toda la sección. */
+  .money h2 em { font-style: normal; color: var(--color-warn); }
+  .money .when-back em { color: var(--color-violet); }
+  .money :is(h2, .money-label p:first-child, .leak-tag) { display: grid; justify-items: start; }
+  .money :is(.when-lost, .when-back) { grid-area: 1 / 1; }
+  .money .when-back { opacity: 0; }
+  /* Entra siempre en el ancho: --len es la cantidad de caracteres del total. */
   .money-figure {
-    width: fit-content; margin: 0 -.04em; padding: 0 .04em; font-size: min(17vw, 27svh, calc((100vw - 2 * var(--gutter)) / var(--len) * 1.7)); line-height: 1.12; font-weight: 800; letter-spacing: -.032em; white-space: nowrap;
-font-variant-numeric: tabular-nums; transition: --won 1.2s var(--ease-focus);
+    width: fit-content; margin: 0 -.04em; padding: 0 .04em; font-size: min(17vw, 24svh, calc((100vw - 2 * var(--gutter)) / var(--len) * 1.7)); line-height: 1.12; font-weight: 800; letter-spacing: -.032em; white-space: nowrap;
+font-variant-numeric: tabular-nums; color: var(--color-warn);
   }
   /* Cada dígito se pinta solo, así puede rodar y desenfocarse por separado. */
   .roll, .roll span { display: inline-block; white-space: pre; }
   .roll span { position: relative; }
   .roll i { display: inline-block; font-style: normal; }
   .roll .is-out { position: absolute; left: 0; top: 0; }
+  .money-sum { display: flex; align-items: center; gap: clamp(12px, 2vw, 32px); }
+  .money-tag { flex: none; padding: .35em .9em; border-radius: 99px; font-size: clamp(15px, 1.4vw, 22px); line-height: 1.3; font-weight: 600; letter-spacing: -.02em; color: var(--color-bg); background: var(--color-ink); }
+  .is-back .money-figure { color: var(--color-violet); }
   .money-figure i {
-    --w: clamp(0, var(--won) * var(--count) - var(--i), 1);
-    margin: 0 -.06em; padding: 0 .06em; color: transparent; background: linear-gradient(100deg, var(--color-violet) calc(var(--w) * 130% - 30%), var(--color-warn) calc(var(--w) * 130%)); background-clip: text; -webkit-background-clip: text;
+    margin: 0 -.06em; padding: 0 .06em;
   }
-  /* Resplandor detrás de la cifra cuando está todo resuelto. */
   .money-total { position: relative; isolation: isolate; }
-  .money-total::after {
-    content: ""; position: absolute; inset: -12% calc(var(--gutter) * -1) -22%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.2s var(--ease-focus);
-    background: radial-gradient(27% 50% at 27% 50%, rgb(75 5 248 / .5), transparent), radial-gradient(28% 46% at 49% 46%, rgb(233 70 190 / .34), transparent), radial-gradient(28% 48% at 72% 52%, rgb(50 140 255 / .4), transparent);
-  }
-  .money.is-won .money-total::after { opacity: .75; }
+  /* Cada tramo es una pérdida, del ancho de lo que pesa. Se llena de violeta cuando se resuelve. */
+  .money-bar { display: flex; gap: 6px; height: clamp(10px, 1.1vw, 16px); margin: clamp(4px, 1svh, 12px) 0 clamp(12px, 1.8svh, 20px); }
+  .money-bar i { position: relative; flex: var(--part) 1 0; min-width: 0; border-radius: 99px; overflow: hidden; background: var(--color-warn); }
+  .money-bar i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-violet); translate: -101%; }
+  .money-bar .is-won::after { translate: 0; }
 
   .money-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; font-size: clamp(17px, 1.7vw, 26px); letter-spacing: -.02em; color: var(--color-body); }
-  .money-label p:first-child { display: grid; }
+  .money-label b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-warn); }
   .money-label p:last-child { font-variant-numeric: tabular-nums; color: var(--color-muted); }
-  .money-label p:first-child > span { grid-area: 1 / 1; transition: opacity .5s, filter .7s var(--ease-focus), translate .8s var(--ease-out-expo); }
-  .money-label p:first-child > span:first-child { opacity: 0; filter: blur(12px); translate: 0 -12px; }
 
   .money-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 17px; }
   .money-kind legend { float: left; margin-right: 10px; color: var(--color-muted); }
+  .money-hint { margin-left: auto; color: var(--color-muted); }
   .money-kind label { position: relative; }
   .money-kind input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .money-seg { position: relative; display: flex; padding: 4px; border-radius: 99px; background: color-mix(in oklab, var(--color-ink) 7%, transparent); }
@@ -286,13 +291,14 @@ font-variant-numeric: tabular-nums; transition: --won 1.2s var(--ease-focus);
 
   .money-leaks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
   .money-leaks li { --tone: var(--color-warn); padding-top: 20px; border-top: 1px solid var(--color-line); }
-  .money-leaks .is-won, html:not(.js) .money-leaks li { --tone: var(--color-violet); }
-  .leak-sum { font-size: 19px; line-height: 1; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--tone); transition: color .6s var(--ease-focus); }
+  .money-leaks .is-won { --tone: var(--color-violet); }
+  .leak-sum { display: flex; gap: .3em; font-size: clamp(19px, 1.5vw, 24px); line-height: 1.1; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--tone); transition: color .6s var(--ease-focus); }
   .leak-say { display: grid; gap: 6px; max-width: 21ch; margin-top: 12px; font-size: clamp(24px, 2.1vw, 34px); line-height: 1.08; font-weight: 600; letter-spacing: -.035em; text-wrap: balance; transition: opacity .25s, filter .3s var(--ease-focus); }
-  .leak-count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: 16px; color: var(--color-muted); }
+  .leak-count { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .4em; margin-top: 12px; font-size: 17px; letter-spacing: -.01em; color: var(--color-muted); }
+  .leak-count p:last-child { flex-basis: 100%; }
   .leak-count b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
   .leak-count label { display: flex; align-items: center; gap: 5px; min-height: 44px; }
-  .leak-count input { width: 8.5ch; padding: 3px 0; border-bottom: 1px solid var(--color-muted); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+  .leak-count input { width: 7ch; padding: 3px 0; border-bottom: 1px solid var(--color-muted); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink); }
   .is-swapping :is(.leak-say, .leak-sum, .leak-count) { opacity: 0; filter: blur(12px); }
   :is(.leak-sum, .leak-count) { transition: opacity .25s, filter .3s var(--ease-focus), color .6s var(--ease-focus); }
 
@@ -415,7 +421,6 @@ font-variant-numeric: tabular-nums; transition: --won 1.2s var(--ease-focus);
 }
 
 /* Registradas para que el color se deslice de un tema al otro. */
-@property --won { syntax: "<number>"; inherits: true; initial-value: 1; }
 @property --hue { syntax: "<number>"; inherits: true; initial-value: 158; }
 @property --chroma { syntax: "<number>"; inherits: true; initial-value: 1; }
 
@@ -443,7 +448,6 @@ font-variant-numeric: tabular-nums; transition: --won 1.2s var(--ease-focus);
   .guest { background: oklch(.92 calc(.06 * var(--glow)) var(--hue)); backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .money-leaks li { --tone: var(--color-violet); }
   .numa-box { height: 860px; }
   .numa-box, .numa-box * { transition: none !important; }
 }
@@ -467,6 +471,8 @@ font-variant-numeric: tabular-nums; transition: --won 1.2s var(--ease-focus);
   .money-leaks { grid-template-columns: minmax(0, 1fr); gap: 36px; }
 }
 @media (width < 700px) {
+  .money-tag { position: absolute; right: 0; bottom: 14px; }
+  .money-hint { width: 100%; margin: 8px 0 0; }
   .money-kind { font-size: 16px; }
   .money-kind legend { float: none; width: 100%; margin: 0 0 4px; }
   .money-kind label span { padding: 0 12px; }
@@ -474,14 +480,20 @@ font-variant-numeric: tabular-nums; transition: --won 1.2s var(--ease-focus);
 @media (width < 360px) { .money-kind { font-size: 14px; letter-spacing: -.02em; } .money-kind label span { padding: 0 7px; } }
 @media (prefers-reduced-transparency: reduce) { .money-total::before { background: var(--color-bg); backdrop-filter: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .js .money:not(.is-won) .money-label p:first-child > span:first-child { opacity: 1; filter: none; translate: 0 0; }
-  .js .money:not(.is-won) .money-label p:first-child > span:last-child { opacity: 0; filter: blur(12px); translate: 0 12px; }
-  .js .money :is(h2, .money-figure, .money-label, .money-kind) { transition: --won 1.2s var(--ease-focus), opacity .8s, filter 1.1s var(--ease-focus), translate 1.1s var(--ease-out-expo); }
-  .js .money :is(.money-figure, .money-label) { transition-delay: 0s, .08s, .08s, .08s; }
+  .js .money :is(h2, .money-sum, .money-label, .money-kind) { transition: color .7s var(--ease-focus), opacity .8s, filter 1.1s var(--ease-focus), translate 1.1s var(--ease-out-expo); }
+  .js .money-figure { transition: color .7s var(--ease-focus); }
+  .js .money :is(.money-sum, .money-label) { transition-delay: 0s, .08s, .08s, .08s; }
   .js .money .money-kind { transition-delay: .16s; }
-  .js .money:not(.is-seen) :is(h2, .money-figure, .money-label, .money-kind) { opacity: 0; filter: blur(20px); translate: 0 30px; }
-  .js .money.is-won .money-total::after { animation: bloom 1.8s var(--ease-focus); }
-  @keyframes bloom { from { scale: .5 .6; opacity: 0; } 45% { scale: 1.02 1.15; opacity: 1; } }
+  .js .money:not(.is-seen) :is(h2, .money-sum, .money-label, .money-kind) { opacity: 0; filter: blur(20px); translate: 0 30px; }
+  .js .money :is(.when-lost, .when-back) { transition: opacity .45s, filter .6s var(--ease-focus), translate .7s var(--ease-out-expo); }
+  .js .money :is(h2, .money-label) .when-back, .js .leak-tag .when-back { filter: blur(12px); translate: 0 14px; }
+  .js .money.is-back :is(h2, .money-label) .when-back, .js .money-leaks .is-won .when-back { opacity: 1; filter: none; translate: 0 0; }
+  .js .money.is-back :is(h2, .money-label) .when-lost, .js .money-leaks .is-won .when-lost { opacity: 0; filter: blur(12px); translate: 0 -14px; }
+  .js .leak-tag { width: 3.4em; transition: width .6s var(--ease-out-expo); }
+  .js .money-leaks .is-won .leak-tag { width: 5em; }
+  .js .money-bar i { transition: flex-grow .8s var(--ease-out-expo), scale .9s var(--ease-out-expo), opacity .4s; transform-origin: 0 50%; }
+  .js .money-bar i:not(.is-on) { scale: 0 1; opacity: 0; }
+  .js .money-bar i::after { transition: translate 1.1s var(--ease-out-expo); }
   .js .money-leaks li { transition: opacity .7s, filter .9s var(--ease-focus), translate 1s var(--ease-out-expo); }
   .js .money-leaks li:not(.is-on) { opacity: 0; filter: blur(14px); translate: 0 40px; }
   /* El problema pierde foco y en el mismo lugar aparece la solución. */
@@ -489,8 +501,13 @@ font-variant-numeric: tabular-nums; transition: --won 1.2s var(--ease-focus);
   .js .money-leaks .is-won [data-problem] { opacity: 0; filter: blur(14px); translate: 0 -14px; }
   .js .money-leaks li:not(.is-won) [data-fix] { opacity: 0; filter: blur(14px); translate: 0 14px; }
   @media (width >= 1000px) and (height >= 700px) {
-    .js .money { height: 250svh; padding-top: 0; }
+    .js .money { height: 290svh; padding-top: 0; }
     .js .money-pin { position: sticky; top: 0; height: 100svh; }
+  }
+  /* Pantallas bajas: todo tiene que entrar con aire. */
+  @media (width >= 1000px) and (700px <= height < 820px) {
+    .js .money-figure { font-size: min(17vw, 19svh); }
+    .js .money-pin { gap: 16px; }
   }
 }
 
@@ -830,9 +847,8 @@ html:not(.js) .try-seg { display: none; }
 /* Todo se mide en em: el tamaño de la torre sale de un solo número. Sin perspectiva, como un plano técnico. */
 .tower {
   --gap: 9em; position: relative; justify-self: center; width: 30em; height: 22em; margin: 11em 3.5em;
-  font-size: min(1.32vw, 2svh); transform-style: preserve-3d; transform: rotateX(56deg) rotateZ(-45deg);
+  font-size: min(1.32vw, 2svh); transform-style: preserve-3d; transform: rotateX(56deg) rotateZ(var(--spin, -45deg));
 }
-[data-step="0"] .tower { --gap: 1.5em; }
 .plate {
   --side: color-mix(in srgb, var(--color-ink) 22%, var(--color-bg));
   position: absolute; inset: 0; border-radius: 2em; background: var(--color-surface); color: var(--color-ink);
@@ -873,9 +889,6 @@ html:not(.js) .try-seg { display: none; }
   position: absolute; left: 50%; top: 50%; width: .5em; height: calc(var(--gap) * 3); margin-left: -.25em; transform-origin: 50% 0; background: var(--color-ink);
   transform: translateZ(calc(var(--gap) * 1.5)) rotateX(-90deg) scaleY(var(--fall, 0));
 }
-[data-step="2"] .beam { --fall: .3333; }
-[data-step="3"] .beam { --fall: .6667; }
-[data-step="4"] .beam { --fall: 1; }
 
 @media (width < 768px), (width < 1100px) and (orientation: portrait) {
   .layers-copy h2, .layers-copy h3 { font-size: clamp(min(46px, 12.4vw), 9.4vw, 96px); }
@@ -885,36 +898,30 @@ html:not(.js) .try-seg { display: none; }
   .tower { margin: 11.5em 0; font-size: min(2.5vw, 1.24svh); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .js .layers { height: calc(330svh + clamp(60px, 8vw, 130px)); }
+  .js .layers { height: calc(420svh + clamp(60px, 8vw, 130px)); }
   .js .layers-pin { position: sticky; top: 0; height: 100svh; }
   .js .layers-copy { position: absolute; inset: 0; gap: 0; }
-  .js .layers-copy > * { grid-area: 1 / 1; align-self: end; width: 44vw; margin: 0 0 47svh var(--gutter); transition: opacity .5s, filter .7s var(--ease-focus), translate .9s var(--ease-out-expo); }
-  .js .layers-copy > .is-now { transition-delay: .12s; }
-  .js .layers-copy > :not(.is-now) { opacity: 0; filter: blur(18px); translate: 0 32px; pointer-events: none; }
-  .js .layers-copy > .is-past { translate: 0 -32px; }
+  .js .layers-copy > * { grid-area: 1 / 1; align-self: end; width: 44vw; margin: 0 0 47svh var(--gutter); }
+  .js .layers-copy > :not(.is-now) { opacity: 0; pointer-events: none; }
   .js .layers-copy > :first-child { place-self: center; width: auto; margin: 0; padding: 0 var(--gutter); text-align: center; }
   .js .layers-copy h2 { font-size: clamp(min(48px, 13vw), min(8.6vw, 17svh), 170px); }
   .js .layers-copy > :first-child p { margin-inline: auto; }
-  .js .tower-view { grid-column: 2; justify-self: center; transition: opacity .6s .1s, translate 1.1s var(--ease-out-expo); }
-  .js [data-step="0"] .tower-view { opacity: 0; translate: 0 22svh; transition-delay: 0s; }
+  .js .tower-view { grid-column: 2; justify-self: center; }
 
   .js .tools { grid-area: auto; position: absolute; inset: 0; display: block; pointer-events: none; }
   .js .tools li {
-    --t: min(7.2vw, 17svh); --gap: 1.4vw; position: absolute; top: 0; left: 0; opacity: 0;
-    transform: translate(calc(var(--x) * 1vw - 50%), calc(var(--y) * 1svh - 50%)) rotate(var(--turn)) scale(calc(var(--size) * .55));
-    transition: transform 1.1s var(--ease-out-expo) calc(var(--k) * 45ms), opacity .4s calc(var(--k) * 45ms);
+    --t: min(7.2vw, 17svh); position: absolute; top: 0; left: 0; will-change: transform, opacity;
+    transform: translate(calc(var(--x) * 1vw - 50%), calc(var(--y) * 1svh - 50%)) rotate(var(--turn)) scale(var(--size));
   }
   .js .tools li[data-of="4"] { --t: min(9vw, 19svh); }
   .js .tools li[data-of="3"] { --t: min(10vw, 21svh); }
   .js .tools li[data-of="2"] { --t: min(11.5vw, 23svh); }
-  .js [data-step="0"] .tools li { opacity: 1; transform: translate(calc(var(--x) * 1vw - 50%), calc(var(--y) * 1svh - 50%)) rotate(var(--turn)) scale(var(--size)); }
-  .js .tools li.is-on { opacity: 1; transform: translate(calc(var(--gutter) + var(--k) * (var(--t) + var(--gap))), 57svh); }
-  .js .tools span { opacity: 0; transition: opacity .4s; }
-  .js .tools .is-on span { opacity: 1; transition-delay: .35s; }
+  .js .tools span { opacity: 0; }
   .in[data-step="0"] .tools i { animation: drift 5s calc(var(--x) * -90ms) cubic-bezier(.45, 0, .55, 1) infinite alternate; }
-  .plate { transition: transform 1.1s var(--ease-out-expo), background-color .5s, color .4s, box-shadow .5s; }
+  .plate { transition: background-color .45s, color .35s, box-shadow .45s; }
   .plate > div, .plate > div * { transition: opacity .4s, color .4s, background-color .5s; }
-  .beam { transition: transform .9s var(--ease-out-expo); }
+  /* Al tocar la capa, el turno late una vez. */
+  .plate.is-on .hit { animation: land .9s var(--ease-out-expo); }
 }
 @media (prefers-reduced-motion: no-preference) and (width < 768px), (prefers-reduced-motion: no-preference) and (width < 1100px) and (orientation: portrait) {
   .js .layers-copy > :not(:first-child) { align-self: start; width: auto; margin: 59svh var(--gutter) 0; }
@@ -923,12 +930,11 @@ html:not(.js) .try-seg { display: none; }
   .js .layers-copy h2 { font-size: clamp(min(48px, 13vw), 11.5vw, 120px); }
   .js .tower { margin: 11.2em 0 0; font-size: min(2.5vw, 1.2svh); }
   .tools span { font-size: clamp(13px, 2.3vw, 20px); }
-  .js .tools li, .js .tools li[data-of] { --t: min(16vw, 10.5svh); --gap: 2.9vw; --x: var(--mx) !important; --y: var(--my) !important; --size: 1.2 !important; }
+  .js .tools li, .js .tools li[data-of] { --t: min(16vw, 10.5svh); --x: var(--mx) !important; --y: var(--my) !important; --size: 1.2 !important; }
   .js .tools li[data-of]:not([data-of="5"]) { --t: min(21vw, 12svh); --size: .92 !important; }
   .js .tools li[data-of="4"] { --t: min(20vw, 12svh) !important; }
-  .js .tools li.is-on { transform: translate(calc(var(--gutter) + var(--k) * (var(--t) + var(--gap))), calc(97svh - var(--t) - 24px)); }
 }
-@media (prefers-reduced-motion: reduce) { .layers-pin[data-step="0"] .tower { --gap: 9em; } }
+@keyframes land { from { box-shadow: 0 0 0 0 rgb(255 255 255 / .6); } to { box-shadow: 0 0 0 2.2em rgb(255 255 255 / 0); } }
 @keyframes drift { from { translate: 0 -5px; } to { translate: 0 7px; } }
 
 /* ---------- Quiénes somos ---------- */
@@ -938,33 +944,32 @@ html:not(.js) .try-seg { display: none; }
 .team-hint { margin: clamp(16px, 1.6vw, 26px) 0 clamp(36px, 5vw, 80px); font-size: clamp(18px, 1.5vw, 24px); letter-spacing: -.02em; color: var(--color-body); }
 .person { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 30vw); align-items: end; gap: 24px 4vw; padding-block: clamp(24px, 3vw, 48px); border-top: 1px solid var(--color-line); }
 .person h3 { font-size: clamp(84px, 19.5vw, 380px); line-height: .8; font-weight: 800; letter-spacing: -.075em; }
-.person h3 a { display: inline-flex; align-items: flex-start; gap: .06em; padding: .06em .04em .1em 0; margin-left: -.05em; }
+.person h3 :is(a, .person-name) { display: inline-flex; align-items: flex-start; gap: .06em; padding: .06em .04em .1em 0; margin-left: -.05em; }
 .person:first-of-type h3 a { margin-left: .02em; } /* La J sobresale más que la L. */
 .person h3 svg { flex: none; width: .3em; margin-top: .02em; fill: none; stroke: currentColor; stroke-width: 3.4; }
-.person-info > p { font-size: clamp(20px, 1.7vw, 28px); line-height: 1.25; font-weight: 600; letter-spacing: -.03em; text-wrap: pretty; }
-.person-info ul { margin-top: 22px; }
-.person-info li a { display: block; padding-block: 9px; font-size: clamp(16px, 1.15vw, 19px); line-height: 1.3; letter-spacing: -.01em; }
-.person-info li b { display: block; font-weight: 600; }
-.person-info li span { color: var(--color-muted); text-wrap: pretty; }
-.person-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.person-links a { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 99px; font-size: 16px; font-weight: 600; background: color-mix(in srgb, var(--color-ink) 8%, transparent); transition: background-color .25s, color .25s; }
-.person-links .is-main { gap: 8px; background: #4b05f8; color: #fff; }
-.person-links a:hover { background: var(--color-ink); color: var(--color-bg); }
-.person-info li a:hover b { color: var(--color-violet); }
+.person-info > p { max-width: 24em; margin-bottom: clamp(14px, 1.4vw, 24px); font-size: clamp(17px, 1.2vw, 20px); line-height: 1.35; letter-spacing: -.015em; color: var(--color-body); text-wrap: balance; }
+/* Los enlaces son tipografía: una línea entera cada uno, el portafolio primero. */
+.person-info li a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding-block: .2em; font-size: clamp(26px, 2.3vw, 42px); line-height: 1.15; font-weight: 700; letter-spacing: -.045em; }
+.person-info li + li { border-top: 1px solid var(--color-line); }
+.person-info li svg { flex: none; width: .72em; fill: none; stroke: currentColor; stroke-width: 2.6; }
 @media (width < 900px) {
   .person { grid-template-columns: minmax(0, 1fr); }
   .person h3 { font-size: clamp(84px, 27vw, 230px); }
 }
-/* Al señalar a uno, el otro pierde foco. */
+/* Al señalar a uno, los demás pierden foco. */
 @media (hover: hover) {
   .team:has(h3 a:hover) .person:not(:has(h3 a:hover)) { opacity: .28; filter: blur(14px); }
   .person h3 a:hover { color: var(--color-violet); }
   .person h3 a:hover svg { translate: .06em -.06em; }
+  .person-info ul:has(a:hover) a:not(:hover) { opacity: .3; }
+  .person-info li a:hover { color: var(--color-violet); }
+  .person-info li a:hover span { translate: .35em 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .person { transition: opacity .5s, filter .6s var(--ease-focus); }
   .person h3 a { transition: color .3s; }
-  .person h3 svg { transition: translate .5s var(--ease-out-expo); }
+  .person-info li a { transition: color .3s, opacity .4s; }
+  .person h3 svg, .person-info li span { transition: translate .5s var(--ease-out-expo); }
   /* Cada nombre entra desde la izquierda, llevado por el scroll. */
   @supports (animation-timeline: view()) {
     .person h3 { animation: from-side linear both; animation-timeline: view(); animation-range: entry 0% cover 42%; }

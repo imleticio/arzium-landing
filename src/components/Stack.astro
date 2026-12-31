@@ -51,7 +51,7 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
       {tools.map((t, i) => {
         const [x, y, turn, size, mx, my] = loose[i]!;
         return (
-          <li data-layer={t.layer} data-of={t.of} style={`--x:${x};--y:${y};--mx:${mx};--my:${my};--turn:${turn}deg;--size:${size};--k:${t.k};--brand:${t.color}`}>
+          <li data-layer={t.layer} data-of={t.of} data-k={t.k} style={`--x:${x};--y:${y};--mx:${mx};--my:${my};--turn:${turn}deg;--size:${size};--k:${t.k};--brand:${t.color}`}>
             <i aria-hidden="true" set:html={t.svg} /><span>{t.name}</span>
           </li>
         );
@@ -61,26 +61,140 @@ const rows = [["10:30", "Martín Quiroga"], ["11:30", "Sofía Romero"], ["12:15"
 </section>
 
 <script>
+  /* El scroll mueve todo de forma continua. Cada cambio de capa tiene un orden: se va lo anterior, baja la línea,
+     la capa se enciende y de ella salen sus herramientas. */
   const root = document.querySelector<HTMLElement>("[data-layers]");
   if (root && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const pin = root.querySelector<HTMLElement>(".layers-pin")!;
-    const texts = [...root.querySelector(".layers-copy")!.children];
-    const tools = [...root.querySelectorAll<HTMLElement>(".tools li")];
-    const plates = [...root.querySelectorAll(".plate")];
-    let step = -1, queued = false;
-    const update = () => {
-      queued = false;
-      const p = -root.getBoundingClientRect().top / (root.offsetHeight - innerHeight);
-      const n = Math.min(texts.length - 1, Math.max(0, Math.floor(p * texts.length)));
-      if (n === step) return;
-      step = n;
-      pin.dataset.step = String(n);
-      texts.forEach((t, i) => { t.classList.toggle("is-now", i === n); t.classList.toggle("is-past", i < n); });
-      tools.forEach((t) => t.classList.toggle("is-on", Number(t.dataset.layer) === n - 1));
-      plates.forEach((t, i) => { t.classList.toggle("is-on", i === n - 1); t.classList.toggle("is-open", i < n - 1); });
+    const view = root.querySelector<HTMLElement>(".tower-view")!;
+    const tower = root.querySelector<HTMLElement>(".tower")!;
+    const beam = root.querySelector<HTMLElement>(".beam")!;
+    const texts = [...root.querySelector(".layers-copy")!.children] as HTMLElement[];
+    const plates = [...root.querySelectorAll<HTMLElement>(".plate")];
+    const tools = [...root.querySelectorAll<HTMLElement>(".tools li")].map((el) => ({
+      el, label: el.querySelector("span")!, layer: Number(el.dataset.layer), k: Number(el.dataset.k), x: 0, y: 0, turn: 0, size: 1, dockX: 0, dockY: 0, half: 0,
+    }));
+    const LAST = plates.length;
+    const TILT = Math.sin((56 * Math.PI) / 180);
+    const CLOSED = 1.5, OPEN = 9;
+
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const span = (v: number, from: number, to: number) => clamp((v - from) / (to - from));
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    const inOut = (t: number) => t * t * (3 - 2 * t);
+    const out = (t: number) => 1 - (1 - t) ** 3;
+    const outFast = (t: number) => 1 - (1 - t) ** 5;
+
+    let narrow = false, height = 0, em = 0, cx = 0, cy = 0;
+    const measure = () => {
+      const width = pin.clientWidth, box = getComputedStyle(pin), gutter = parseFloat(box.paddingLeft);
+      height = pin.offsetHeight;
+      narrow = matchMedia("(width < 768px), (width < 1100px) and (orientation: portrait)").matches;
+      em = parseFloat(getComputedStyle(tower).fontSize);
+      cx = tower.offsetWidth / 2; cy = tower.offsetHeight / 2;
+      for (let e: HTMLElement | null = tower; e && e !== pin; e = e.offsetParent as HTMLElement | null) { cx += e.offsetLeft; cy += e.offsetTop; }
+      for (const t of tools) {
+        const css = getComputedStyle(t.el), get = (name: string) => parseFloat(css.getPropertyValue(name)), side = t.el.offsetWidth;
+        t.half = side / 2;
+        t.x = (get("--x") / 100) * width; t.y = (get("--y") / 100) * height;
+        t.turn = get("--turn"); t.size = get("--size");
+        t.dockX = gutter + t.k * (side + width * (narrow ? 0.029 : 0.014)) + t.half;
+        t.dockY = (narrow ? height * 0.97 - side - 24 : height * 0.57) + t.half;
+      }
     };
-    update();
-    new IntersectionObserver(([e]) => pin.classList.toggle("in", e!.isIntersecting)).observe(pin);
-    addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+
+    /* `stage` va de 0 (apertura) a 4 (última capa). Descansa en cada entero y cambia entre uno y otro. */
+    let stage = -1, goal = 0, enter = 0, before = 0, frame = 0, idle = 0;
+    const read = () => {
+      const top = root.getBoundingClientRect().top, pad = root.offsetHeight - pin.offsetHeight;
+      const u = clamp(-top / pad) * (LAST + 1);
+      enter = clamp(1 - top / innerHeight);
+      goal = 0;
+      for (let b = 1; b <= LAST; b++) { const half = b === 1 ? 0.4 : 0.32; goal += span(u, b - half, b + half); }
+    };
+
+    const draw = () => {
+      const opening = span(stage, 0, 1);
+      const gap = mix(CLOSED, OPEN, inOut(span(opening, 0.4, 0.95)));
+      const plateY = (layer: number) => cy - (1.5 - layer) * gap * TILT * em;
+
+      texts.forEach((el, i) => {
+        const gone = inOut(span(stage, i, i + 0.4)), here = i ? out(span(stage, i - 0.5, i - 0.05)) : 1;
+        const show = here * (1 - gone);
+        el.style.opacity = String(show);
+        el.style.filter = show > 0.995 || show < 0.005 ? "none" : `blur(${((1 - show) * 14).toFixed(2)}px)`;
+        el.style.translate = `0 ${((1 - here) * 36 - gone * 36).toFixed(2)}px`;
+        el.style.visibility = show < 0.005 ? "hidden" : "visible";
+        el.classList.toggle("is-now", show > 0.5);
+      });
+
+      const rise = out(span(opening, 0.12, 0.7));
+      view.style.opacity = String(span(opening, 0.12, 0.5));
+      view.style.translate = `0 ${((1 - rise) * height * 0.16).toFixed(1)}px`;
+      tower.style.setProperty("--gap", `${gap.toFixed(3)}em`);
+      tower.style.setProperty("--spin", `${(-51 + stage * 3).toFixed(2)}deg`);
+
+      /* La línea llega primero y recién ahí se enciende la capa. */
+      let fall = 0;
+      for (let b = 2; b <= LAST; b++) fall += inOut(span(stage, b - 0.85, b - 0.4));
+      beam.style.setProperty("--fall", (fall / (LAST - 1)).toFixed(4));
+      plates.forEach((el, i) => {
+        el.classList.toggle("is-on", stage >= i + 0.58 && stage < i + 1.12);
+        el.classList.toggle("is-open", stage >= i + 1.12);
+      });
+
+      for (const t of tools) {
+        const n = t.layer + 1, homeY = plateY(t.layer);
+        const born = span(stage, n - 0.46 + t.k * 0.045, n - 0.2 + t.k * 0.045);
+        const gone = inOut(span(stage, n + t.k * 0.025, n + 0.24 + t.k * 0.025));
+        let x: number, y: number, scale: number, turn = 0, show: number, name = 0;
+        if (born > 0) {
+          /* Sale de su capa: primero baja a la altura de la fila y después corre a su lugar, sin pisar el texto. */
+          const e = out(born);
+          x = narrow ? t.dockX : mix(cx, t.dockX, e);
+          y = narrow ? t.dockY + (1 - e) * 56 : mix(homeY, t.dockY, outFast(born));
+          scale = mix(narrow ? 0.6 : 0.2, 1, e) * (1 - gone * 0.12);
+          y += gone * 22;
+          turn = (1 - e) * t.turn;
+          show = span(born, 0, 0.3) * (1 - gone);
+          name = span(born, 0.75, 1);
+        } else {
+          /* Apertura: llegan desde afuera mientras la sección entra, y después se meten en la torre. */
+          const far = 1 + (1 - inOut(enter)) * 0.35, w = pin.clientWidth / 2, h = height / 2;
+          const late = ((t.layer * 5 + t.k * 3) % 7) * 0.012, go = inOut(span(opening, 0.04 + late, 0.46 + late));
+          const bow = Math.sin(go * Math.PI) * em * 5 * (t.y < h ? 1 : -1);
+          x = mix(w + (t.x - w) * far, cx, go) + bow * 0.6;
+          y = mix(h + (t.y - h) * far, homeY, go) - bow * 0.4;
+          scale = mix(t.size, 0.16, go); turn = t.turn * (1 - go);
+          show = 1 - span(go, 0.72, 0.98);
+        }
+        t.el.style.transform = `translate3d(${(x - t.half).toFixed(1)}px, ${(y - t.half).toFixed(1)}px, 0) rotate(${turn.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        t.el.style.opacity = show.toFixed(3);
+        t.label.style.opacity = name.toFixed(3);
+      }
+      pin.dataset.step = String(Math.round(stage));
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - before) / 1000 || 0.016);
+      before = now;
+      /* Si se deja de scrollear a mitad de un cambio, termina solo en la capa más cercana. */
+      const target = now - idle > 160 ? Math.round(goal) : goal;
+      stage += (target - stage) * (1 - Math.exp(-dt * 7));
+      if (Math.abs(target - stage) < 0.0015) stage = target;
+      draw();
+      frame = stage === target && now - idle > 200 ? 0 : requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      read(); idle = performance.now();
+      if (!frame) { before = idle; frame = requestAnimationFrame(tick); }
+    };
+    const start = () => { measure(); read(); stage = Math.round(goal); draw(); };
+    start();
+    new ResizeObserver(start).observe(pin);
+
+    let near = false;
+    new IntersectionObserver(([e]) => { near = e!.isIntersecting; pin.classList.toggle("in", near); wake(); }).observe(pin);
+    addEventListener("scroll", () => { if (near) wake(); }, { passive: true });
   }
 </script>

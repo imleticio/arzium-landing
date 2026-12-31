@@ -1,29 +1,44 @@
 ---
 import { team } from "../data/site";
+
+const people = team.map((p) => {
+  const home = p.portfolio || p.github;
+  const links = [
+    { label: "Portafolio", url: home },
+    { label: "GitHub", url: p.github },
+    { label: "LinkedIn", url: p.linkedin },
+  ].filter((l) => l.url);
+  return { ...p, home, links };
+});
 ---
 
 <section class="team" aria-labelledby="team-title">
-  <h2 id="team-title">Somos dos. <em>Hablás directo con quien lo construye.</em></h2>
+  <h2 id="team-title">Somos tres. <em>Hablás directo con quien lo construye.</em></h2>
   <p class="team-hint">Tocá un nombre para ver su portafolio.</p>
 
-  {team.map((p) => (
+  {people.map((p) => (
     <article class="person">
       <h3>
-        <a href={p.portfolio || p.github} target="_blank" rel="noopener" aria-label={`Ver el portafolio de ${p.name}`}>
-          <span>{p.name}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10" /></svg>
-        </a>
+        {p.home ? (
+          <a href={p.home} target="_blank" rel="noopener" aria-label={`Ver el portafolio de ${p.name}`}>
+            <span>{p.name}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10" /></svg>
+          </a>
+        ) : <span class="person-name">{p.name}</span>}
       </h3>
-      <div class="person-info">
-        <p>{p.does}</p>
-        <ul>
-          {p.made.map((m) => <li><a href={m.url} target="_blank" rel="noopener"><b>{m.name}</b><span>{m.what}</span></a></li>)}
-        </ul>
-        <div class="person-links">
-          <a class="is-main" href={p.portfolio || p.github} target="_blank" rel="noopener" aria-label={`Ver el portafolio de ${p.name}`}>Ver portafolio <span aria-hidden="true">↗</span></a>
-          <a href={p.github} target="_blank" rel="noopener">GitHub</a>
-          <a href={p.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+      {(p.does || p.links.length > 0) && (
+        <div class="person-info">
+          {p.does && <p>{p.does}</p>}
+          <ul>
+            {p.links.map((l) => (
+              <li>
+                <a href={l.url} target="_blank" rel="noopener" aria-label={`${l.label} de ${p.name}`}>
+                  <span>{l.label}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10" /></svg>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
+      )}
     </article>
   ))}
 </section>
